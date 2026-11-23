@@ -827,6 +827,653 @@ CONTENT.pet[3]={
  ]
 };
 
+GLOSS.spect.push(
+ ['Sinogram','Obrazová tabulka naměřených projekcí: jedna řada pro každý úhel pohledu. Bod ve zdroji v ní vytvoří sinusovku.'],
+ ['FBP','Filtrovaná zpětná projekce: přímý výpočet, v němž se každá projekce nejprve zfiltruje a pak se rozetře zpět do obrazu.'],
+ ['MLEM / OSEM','Iterativní rekonstrukce: obraz se opakovaně upravuje, aby nejlépe odpovídal naměřeným počtům (maximum likelihood). OSEM používá v každém kroku jen podmnožinu úhlů, proto je rychlejší.'],
+ ['Mapa útlumu (μ-mapa)','Rozložení lineárního součinitele zeslabení v těle, nejčastěji z CT.'],
+ ['TEW','Triple energy window: odhad rozptylu v hlavním okně ze dvou úzkých pomocných oken po stranách.'],
+ ['Částečný objem','Efekt, při němž se malé ložisko jeví chladnější, protože ho rozlišení soustavy rozmaže do okolí.']
+);
+GLOSS.pet.push(
+ ['Sinogram','Obrazová tabulka LOR seřazených podle úhlu a vzdálenosti od středu. Bod ve zdroji v ní vytvoří sinusovku.'],
+ ['FBP','Filtrovaná zpětná projekce: přímý výpočet, v němž se každá projekce nejprve zfiltruje a pak se rozetře zpět do obrazu.'],
+ ['MLEM / OSEM','Iterativní rekonstrukce: obraz se opakovaně upravuje, aby nejlépe odpovídal naměřeným počtům (maximum likelihood). OSEM používá v každém kroku jen podmnožinu dat, proto je rychlejší.'],
+ ['Zpožděné okno','Druhé koincidenční okno posunuté o dobu mnohem delší než koincidenční okno. Obsahuje jen náhodné koincidence, a proto slouží k jejich odhadu.'],
+ ['Normalizace','Korekce různé citlivosti jednotlivých párů detektorů.'],
+ ['ACF','Attenuation correction factor: faktor e^(μD), kterým se násobí data na dané LOR.'],
+ ['SUV','Standardized uptake value: koncentrace ve tkáni vydělená podanou aktivitou na gram tělesné hmotnosti.'],
+ ['Částečný objem','Efekt, při němž se malé ložisko jeví chladnější, protože ho rozlišení soustavy rozmaže do okolí.']
+);
+
+CONTENT.spect[4]={
+ blocks:[
+ `<h3>Co počítač musí vyřešit</h3>
+  <p>Gamakamera změří <b>projekce</b>: v každém pixelu počet fotonů, které přiletěly ve směru otvorů kolimátoru. Zajímá nás ale <b>3D rozložení koncentrace radiofarmaka</b>. Převod z jednoho na druhé je úloha pro software a má dvě části:</p>
+  <ol>
+  <li><b>Rekonstrukce</b>: z projekcí pod mnoha úhly vypočítat, kolik látky je v kterém voxelu.</li>
+  <li><b>Korekce</b>: odstranit nebo započítat jevy, které by jinak data zkreslily (útlum, rozptyl, rozmazání kolimátorem a další).</li>
+  </ol>
+  <p>Data z jednoho úhlu se ukládají jako řádek obrazu. Všechny úhly dohromady tvoří <b>sinogram</b>. Zdroj o jedné poloze se v něm při otáčení kamery projeví jako sinusovka, a to je informace, z níž se poloha vypočítá.</p>
+  <h3>Filtrovaná zpětná projekce (FBP)</h3>
+  <p>Nejjednodušší rekonstrukcí je <b>zpětná projekce</b>: každá projekce se „rozetře“ zpět přes obraz podél směru, ze kterého byla naměřena, a příspěvky všech úhlů se sečtou. Zdroje se tak zobrazí na správném místě, ale obklopí je rozmazání. Matematicky platí (věta o centrálním řezu), že rozmazání odpovídá chybějícím vysokým frekvencím a odstraní se tím, že se každá projekce před zpětnou projekcí <b>zfiltruje rampovým filtrem</b>. To je FBP.</p>
+  <p>FBP je rychlé, ale předpokládá data bez šumu. Při malých počtech detekovaných fotonů (Poissonův šum) vznikají pruhy a v obraze se objeví i záporné hodnoty, které jako koncentrace nemají smysl. FBP navíc neumí do výpočtu zahrnout útlum ani rozmazání kolimátorem.</p>
+  <h3>Iterativní rekonstrukce (MLEM, OSEM)</h3>
+  <p>Iterativní metody postupují opačně. Mají <b>model měření</b>: pro libovolný odhad obrazu x spočítají, jaké počty by gamakamera naměřila (dopředná projekce, do které lze zahrnout útlum, rozptyl i rozlišení kolimátoru). Pak odhad zlepšují, aby se vypočtené počty co nejvíc blížily naměřeným. Jedna iterace metody <b>MLEM</b> (maximum likelihood expectation maximization) má čtyři kroky:</p>
+  <ol>
+  <li>Z aktuálního odhadu vypočítat očekávané počty v každém pixelu projekce.</li>
+  <li>Vydělit naměřené počty očekávanými (poměr).</li>
+  <li>Poměr zpětně promítnout do obrazu.</li>
+  <li>Odhad vynásobit touto korekcí a normalizovat citlivostí.</li>
+  </ol>
+  <p>Vzorec je <b>x<sub>j</sub><sup>(n+1)</sup> = x<sub>j</sub><sup>(n)</sup> / Σ<sub>i</sub> a<sub>ij</sub> · Σ<sub>i</sub> a<sub>ij</sub> · y<sub>i</sub> / Σ<sub>k</sub> a<sub>ik</sub> x<sub>k</sub><sup>(n)</sup></b>, kde y<sub>i</sub> jsou naměřené počty a a<sub>ij</sub> je pravděpodobnost, že rozpad ve voxelu j se zaznamená v pixelu i. Všechny členy jsou nezáporné, proto MLEM nikdy nevytvoří zápornou koncentraci a lépe zachází s Poissonovým šumem. MLEM ale konverguje pomalu (desítky až stovky iterací). <b>OSEM</b> (ordered subsets) použije v jednom kroku jen část úhlů (podmnožinu) a postupně jich projde všechny. Konverguje zhruba tolikrát rychleji, kolik je podmnožin, a proto je klinickým standardem.</p>
+  <p>Iterace neurčují jen rychlost, ale i kvalitu: s každou iterací se zlepšují hrany a kontrast, ale roste šum. Proto se OSEM zastavuje po několika iteracích a obraz se někdy ještě vyhladí gaussovským filtrem. Vyzkoušej to:</p>`,
+ {w:'mlem',k:'spect',title:'Iterace MLEM a OSEM',lead:'Změň počet událostí a metodu, posouvej počet iterací a sleduj chybu rekonstrukce.'},
+ `<h3>Korekce: proč se musí udělat</h3>
+  <p>Rekonstrukce předpokládá, že naměřený počet je úměrný množství látky podél přímky pohledu. V realitě to platí jen přibližně, proto se zahrnují korekce.</p>
+  <h4>Útlum (atenuace)</h4>
+  <p>Část fotonů se v těle pohltí nebo rozptýlí, než dosáhnou detektoru. Z hloubky <i>a</i> pod povrchem u detektoru jich unikne <b>e<sup>−μa</sup></b>, kde μ je lineární součinitel zeslabení (voda, 140 keV: ≈ 0,15 cm⁻¹). Zdroj hluboko v těle je tedy zobrazen mnohem slaběji než povrchový a obraz je zdánlivě „vydlabaný“ uprostřed.</p>`,
+ {w:'attn',title:'Útlum ve SPECT a v PET',lead:'Posouvej tloušťku těla a hloubku zdroje. Porovnej, jak se faktor liší mezi SPECT a PET.'},
+ `<p>Ve SPECT existují tyto možnosti:</p>
+  <ul>
+  <li><b>Chang</b> (po rekonstrukci): předpokládá <b>konstantní μ</b> uvnitř obrysu těla a každý voxel vynásobí faktorem spočítaným z této představy. Je jednoduchý, ale pro hlavu a hrudník je neúplný, protože tkáně mají různé μ (plíce, kost).</li>
+  <li><b>Sorenson</b> (před rekonstrukcí): upravuje projekce, také předpokládá konstantní μ.</li>
+  <li><b>Mapa útlumu z CT</b> (SPECT/CT): CT dává rozložení μ v těle pacienta a použije se přímo v modelu měření při iterativní rekonstrukci. Hybridní přístroj má obě vyšetření v jedné poloze, takže se mapa nemusí složitě zarovnávat.</li>
+  </ul>
+  <h4>Rozptyl</h4>
+  <p>Energetické okno (téma Lokalizace) vyřadí většinu rozptýlených fotonů, ale část jich zůstane, a ty rozmazávají obraz a snižují kontrast. Proto se rozptyl odhaduje a odečítá. Jednoduchá metoda je <b>TEW</b> (triple energy window): kromě hlavního okna se měří dvě úzká okna po stranách. Z nich se odhadne rozptyl uvnitř hlavního okna. Například pro I-123 (159 keV) se používá hlavní okno 20 % a pomocná okna po 7 % ve zdrojích.</p>`,
+ {w:'tew',title:'Odhad rozptylu metodou tří oken',lead:'Změň množství rozptýlených fotonů a sleduj odhad rozptylu v hlavním okně.'},
+ `<h4>Další korekce</h4>
+  <ul>
+  <li><b>Rozlišení kolimátoru a detektoru</b>: rozmazání závisí na vzdálenosti od kolimátoru (téma Lokalizace). Při iterativní rekonstrukci se zahrne do modelu měření (<b>resolution recovery</b>) a zlepší rozlišení i kontrast.</li>
+  <li><b>Uniformita a linearita kamery</b>: korekční mapy z kalibrace (téma Stabilita a kontrola kvality).</li>
+  <li><b>Rozpad radionuklidu</b> během vyšetření: aktivita klesá podle e<sup>−λt</sup>, a proto se data přepočítají na společný časový okamžik.</li>
+  </ul>
+  <h4>Částečný objem</h4>
+  <p>Konečné rozlišení rozmaže malé ložisko do okolí a naměřená koncentrace je nižší než skutečná. Jev se nazývá <b>efekt částečného objemu</b>. Je výrazný, když je ložisko menší než zhruba 2 až 3 násobek FWHM rozlišení.</p>`,
+ {w:'partvol',title:'Efekt částečného objemu',lead:'Změň velikost ložiska a rozlišení soustavy. Sleduj, jaká část skutečné koncentrace se naměří.'},
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Projekce se převádějí na obraz pomocí <b>rekonstrukce</b>. FBP je rychlé, iterativní metody (OSEM) umí zahrnout fyziku měření.</li>
+  <li>Aby výsledek odpovídal koncentraci, musí se započítat <b>útlum</b> (nejlépe z CT), <b>rozptyl</b>, <b>rozmazání kolimátorem</b> a <b>rozpad</b>.</li>
+  <li>Kvalita obrazu závisí na <b>počtu iterací a filtru</b>. Příliš mnoho iterací zvýší šum, příliš málo ponechá rozmazání.</li>
+  <li>Malá ložiska se kvůli částečnému objemu jeví chladnější, než jsou.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Postup FBP a MLEM včetně vzorce, vliv počtu iterací a podmnožin, útlum e<sup>−μ(D−a)</sup>, korekce rozptylu, partial volume (vzorec koeficientu zotavení, hodnota 29 % pro ložisko o průměru FWHM): <a href="https://socr.umich.edu/BPAD1/BPAD1_notes/BPAD1_Chap06_NuclearMedicine_PET_SPECT.html" target="_blank" rel="noopener">SOCR, učební poznámky k PET a SPECT, kap. 6.6–6.10</a>. Metody Chang a Sorenson, CT-based korekce útlumu ve SPECT/CT, TEW (hlavní okno 20 %, pomocná okna 7 % u I-123), resolution recovery a nastavení OSEM (10 iterací × 9 podmnožin, gaussovský filtr 7,8 mm): <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4937708/" target="_blank" rel="noopener">Akamatsu et al., Asia Oceania J Nucl Med Biol 2014 (PMC4937708)</a>. Hodnoty μ pro vodu (0,15 cm⁻¹ při 140 keV a 0,096 cm⁻¹ při 511 keV) jsou zaokrouhlené tabulkové údaje a je třeba je ověřit v NIST XCOM. Vzorec TEW, rychlost konvergence OSEM a rozpadová korekce jsou obecně známé a je třeba je doložit v učebnici. Údaje v grafech jsou ze zjednodušených simulací, ne z klinického přístroje.`,
+ quiz:[
+  {q:'Co je výstupem gamakamery, ze kterého SW počítá obraz?',o:['Přímo 3D rozložení látky','Projekce: počty fotonů v pixelech pod mnoha úhly pohledu','Pouze energetické spektrum','Odhad dávky pacienta'],a:1,w:'Kamera měří 2D projekce, 3D rozložení se z nich teprve vypočítá rekonstrukcí.'},
+  {q:'Proč se při FBP projekce filtrují rampovým filtrem?',o:['Aby se zvýšil šum','Aby se odstranilo rozmazání, které vznikne prostou zpětnou projekcí','Aby se změnila energie fotonů','Aby se zmenšil počet úhlů'],a:1,w:'Prostá zpětná projekce zdroje rozmaže. Filtr obnoví vysoké frekvence a zdroje se zobrazí ostře.'},
+  {q:'Co je výhodou iterativní rekonstrukce MLEM/OSEM proti FBP?',o:['Je vždy rychlejší','Do modelu měření lze zahrnout útlum, rozptyl a rozlišení, a obraz nevykazuje záporné hodnoty','Nepotřebuje žádná data','Nezávisí na počtu iterací'],a:1,w:'Iterativní metody mají model měření a respektují Poissonovu statistiku. FBP je rychlé, ale tuto fyziku nezahrnuje.'},
+  {q:'Co se stane při velkém počtu iterací MLEM?',o:['Šum klesá','Obraz je ostřejší, ale roste šum, a od určité iterace chyba stoupá','Obraz se nemění','Zmizí útlum'],a:1,w:'Bias klesá a rozptyl (šum) roste. Proto se iterace zastavují včas a často se používá filtr.'},
+  {q:'Proč OSEM konverguje rychleji než MLEM?',o:['Používá lepší detektor','V jednom kroku zpracuje jen podmnožinu úhlů, takže se obraz zpřesňuje častěji (zhruba tolikrát rychleji, kolik je podmnožin)','Přeskakuje korekce','Používá vyšší energii'],a:1,w:'Každá podmnožina dá vlastní aktualizaci obrazu, takže jeden průchod daty udělá víc kroků.'},
+  {q:'Proč je korekce útlumu ve SPECT náročnější než v PET?',o:['Ve SPECT je útlum menší','Ve SPECT ztráta závisí na hloubce zdroje (musí uniknout jeden foton), v PET je pro celou LOR stejná (e^μD)','V PET se útlum neopravuje','SPECT nemá CT'],a:1,w:'Ve SPECT je třeba znát μ-mapu pro každou dráhu od zdroje k detektoru, v PET stačí integrál přes celou LOR.'},
+  {q:'Co je efekt částečného objemu?',o:['Chyba při dělení objemu těla','Malé ložisko se kvůli rozlišení jeví chladnější, protože se jeho aktivita rozmaže do okolí','Zvětšení ložiska CT','Zrychlení rozpadu'],a:1,w:'Když je ložisko menší než ≈ 2 až 3 FWHM, naměří se jen část skutečné koncentrace (při průměru rovném FWHM zhruba 29 %).'}
+ ]
+};
+
+CONTENT.pet[4]={
+ blocks:[
+ `<h3>Co počítač musí vyřešit</h3>
+  <p>PET zaznamená koincidence, tedy páry detektorů, které zareagovaly současně. Každá koincidence odpovídá jedné přímce <b>LOR</b>. Data se ukládají jako počty koincidencí pro každou LOR, nebo jako seznam jednotlivých událostí s časem (list-mode). Zajímá nás ale <b>3D rozložení koncentrace radiofarmaka</b>. Převod z jednoho na druhé je úloha pro software a má dvě části:</p>
+  <ol>
+  <li><b>Rekonstrukce</b>: z mnoha LOR vypočítat, kolik látky je v kterém voxelu.</li>
+  <li><b>Korekce</b>: odstranit nebo započítat jevy, které by jinak data zkreslily (náhodné koincidence, rozptyl, útlum, rozdíly mezi detektory a další).</li>
+  </ol>
+  <p>LOR se řadí do <b>sinogramu</b>: jedna řada pro každý úhel, v řadě jsou LOR podle vzdálenosti od středu. Zdroj o jedné poloze se v něm projeví jako sinusovka a z ní se poloha vypočítá.</p>
+  <h3>Filtrovaná zpětná projekce (FBP)</h3>
+  <p>Nejjednodušší rekonstrukcí je <b>zpětná projekce</b>: každá LOR se „rozetře“ zpět přes obraz podél své přímky a příspěvky všech se sečtou. Zdroje se tak zobrazí na správném místě, ale obklopí je rozmazání. Rozmazání se odstraní tím, že se každá projekce před zpětnou projekcí <b>zfiltruje rampovým filtrem</b>. To je FBP.</p>
+  <p>FBP je rychlé, ale předpokládá data bez šumu. Při malých počtech koincidencí (Poissonův šum) vznikají pruhy a v obraze se objeví záporné hodnoty, které jako koncentrace nemají smysl. FBP navíc neumí do výpočtu zahrnout útlum, rozptyl ani rozmazání detektorem.</p>
+  <h3>Iterativní rekonstrukce (MLEM, OSEM)</h3>
+  <p>Iterativní metody mají <b>model měření</b>: pro libovolný odhad obrazu x spočítají, jaké počty by PET naměřil (dopředná projekce, do které lze zahrnout útlum, rozptyl, rozlišení detektoru a u TOF i časovou informaci). Pak odhad zlepšují, aby se vypočtené počty co nejvíc blížily naměřeným. Jedna iterace <b>MLEM</b> (maximum likelihood expectation maximization) se skládá ze čtyř kroků: dopředná projekce odhadu, poměr naměřeného a očekávaného, zpětná projekce poměru a vynásobení odhadu.</p>
+  <p>Vzorec je <b>x<sub>j</sub><sup>(n+1)</sup> = x<sub>j</sub><sup>(n)</sup> / Σ<sub>i</sub> a<sub>ij</sub> · Σ<sub>i</sub> a<sub>ij</sub> · y<sub>i</sub> / Σ<sub>k</sub> a<sub>ik</sub> x<sub>k</sub><sup>(n)</sup></b>, kde y<sub>i</sub> je počet koincidencí na LOR i a a<sub>ij</sub> je pravděpodobnost, že rozpad ve voxelu j se zaznamená na LOR i. Všechny členy jsou nezáporné, proto MLEM nikdy nevytvoří zápornou koncentraci. MLEM ale konverguje pomalu (typicky desítky až stovky iterací). <b>OSEM</b> (ordered subsets) použije v jednom kroku jen podmnožinu dat a postupně jich projde všechny. Konverguje zhruba tolikrát rychleji, kolik je podmnožin, a proto je klinickým standardem (typicky jednotky iterací × desítky podmnožin a gaussovský filtr po rekonstrukci).</p>
+  <p>Iterace určují i kvalitu: s každou iterací se zlepšují hrany a kontrast, ale roste šum. OSEM nemusí konvergovat k maximu věrohodnosti, proto se zastavuje včas a obraz se vyhladí. Vyzkoušej to:</p>`,
+ {w:'mlem',k:'pet',title:'Iterace MLEM a OSEM',lead:'Změň počet událostí a metodu, posouvej počet iterací a sleduj chybu rekonstrukce.'},
+ `<p>Rekonstrukce se dále zlepšuje dvěma úpravami modelu:</p>
+  <ul>
+  <li><b>Modelování rozlišení (PSF)</b> zahrne do dopředné projekce rozmazání detektorem a zlepší rozlišení i kontrast. Vedlejším efektem může být zvýraznění hran (Gibbsův jev).</li>
+  <li><b>TOF</b> (téma Lokalizace) omezuje, kam podél LOR se signál rozdělí. Zvyšuje poměr kontrastu a šumu a zlepšuje detekovatelnost ložisek.</li>
+  </ul>
+  <h3>Korekce: proč se musí udělat</h3>
+  <p>Rekonstrukce předpokládá, že počet koincidencí na LOR je úměrný množství látky podél ní. V realitě tomu překážejí čtyři jevy a ty se opravují v tomto pořadí:</p>
+  <ol>
+  <li><b>Náhodné koincidence</b>: odhadnou se a odečtou.</li>
+  <li><b>Normalizace</b>: vyrovnání citlivosti jednotlivých párů detektorů.</li>
+  <li><b>Rozptyl</b>: odhadne se a odečte.</li>
+  <li><b>Útlum</b>: násobí se korekčním faktorem.</li>
+  </ol>
+  <h4>Náhodné koincidence</h4>
+  <p>Používá se <b>zpožděné okno</b>: stejné zapojení koincidenčních obvodů, ale s jednou ze dvou událostí zpožděnou o dobu mnohem delší než okno. Fotony ze společné anihilace se tak nikdy nepotkají a zbydou jen náhodné. Jejich počet odpovídá počtu náhodných koincidencí v hlavním okně, a proto se od něj odečte. Alternativou je spočítat je ze singles, tedy z četností jednotlivých událostí v detektorech (R = 2τ·S<sub>1</sub>·S<sub>2</sub>). Obě metody opraví střední hodnotu, ale přidají šum, a proto se u NEC počítá 2R.</p>
+  <h4>Normalizace</h4>
+  <p>Jednotlivé páry detektorů nemají stejnou citlivost (rozdíly krystalů, fotodetektorů, geometrie). Normalizační faktory se změří při kalibraci z rovnoměrného zdroje (rovinného, nebo z rotujících tyčových zdrojů), případně se rozloží na faktory jednotlivých detektorů a geometrické faktory (componentní metoda). Naměřená data se jimi vydělí.</p>
+  <h4>Rozptyl</h4>
+  <p>Energetické okno u 511 keV rozptyl úplně nevyřadí (téma Lokalizace), proto se používá <b>modelová korekce rozptylu</b>: z předběžného obrazu a mapy útlumu se simuluje rozložení rozptýlených koincidencí a odečte se od dat. Rozptýlené koincidence tvoří v 3D PET zhruba 30 až 45 % všech.</p>
+  <h4>Útlum</h4>
+  <p>Aby koincidence vznikla, musí uniknout <b>oba</b> fotony. Pro anihilaci v hloubce <i>a</i> na přímce délky D je pravděpodobnost úniku e<sup>−μa</sup> · e<sup>−μ(D−a)</sup> = <b>e<sup>−μD</sup></b>. Nezávisí tedy na místě anihilace na LOR. Korekční faktor <b>ACF = e<sup>μD</sup></b> se vypočítá pro každou LOR z mapy útlumu. Pro D = 20 cm unikne jen 14,7 % párů a ACF je 6,8.</p>`,
+ {w:'attn',title:'Útlum ve SPECT a v PET',lead:'Porovnej, jak se faktor liší: v PET je stejný v každé hloubce zdroje, ve SPECT na ní závisí.'},
+ `<p>Mapa útlumu se u PET/CT vytváří z <b>CT</b>: Hounsfieldovy jednotky se převedou na hodnoty μ pro 511 keV po částech lineární funkcí (jiná strmost pro měkké tkáně a pro kost). Je rychlejší a méně zašuměná než dřívější měření vnějším zdrojem (transmisní sken). Převod je ale přibližný. Typické artefakty jsou:</p>
+  <ul>
+  <li><b>Pohyb dýchání</b>: CT a PET se nezarovnají a vznikne srpkovitý studený artefakt na bázi plic.</li>
+  <li><b>Kov a jodová kontrastní látka</b>: CT hodnoty jsou nadhodnocené a vytváří se falešně horká místa.</li>
+  </ul>
+  <p>Proto se vedle korigovaných obrazů vždy prohlíží i obraz bez korekce útlumu. Všechny čtyři korekce na jedné projekci:</p>`,
+ {w:'corrchain',title:'Řetězec korekcí na jednom profilu',lead:'Přepínej kroky a sleduj, jak se profil dat mění z naměřeného na správný. Čárkovaně je správná hodnota.'},
+ `<h4>Další korekce a kvantifikace</h4>
+  <ul>
+  <li><b>Mrtvá doba</b>: při vysokých četnostech se část událostí ztratí, protože detektor a elektronika jsou zaneprázdněny. Počty se opravují podle modelu mrtvé doby.</li>
+  <li><b>Rozpad</b>: aktivita klesá podle e<sup>−λt</sup> (téma Zdroj signálu), a proto se data přepočítají na společný časový okamžik (u F-18 má poločas 110 min).</li>
+  <li><b>Částečný objem</b>: malá ložiska se jeví chladnější. Je výrazný, když je ložisko menší než zhruba 2 až 3 násobek FWHM.</li>
+  </ul>`,
+ {w:'partvol',title:'Efekt částečného objemu',lead:'Změň velikost ložiska a rozlišení soustavy. Sleduj, jaká část skutečné koncentrace se naměří.'},
+ `<h4>SUV</h4>
+  <p>Po všech korekcích je v obraze koncentrace v kBq/ml. Pro porovnání mezi pacienty se používá <b>SUV</b> (standardized uptake value):</p>
+  <p><b>SUV = C<sub>tkáň</sub> [kBq/ml] / (A<sub>podaná</sub> [kBq] / m<sub>těla</sub> [g])</b></p>
+  <p>Hodnota 1 znamená rovnoměrné rozložení podané aktivity v celém těle. Používají se varianty <b>SUV<sub>max</sub></b> (nejvyšší voxel, robustní proti efektu částečného objemu, ale zašuměná), <b>SUV<sub>peak</sub></b> (průměr v malém objemu, dnes doporučená) a <b>SUL</b> (vztaženo k beztukové hmotnosti, snižuje závislost na tělesné hmotnosti). SUV je závislé na rozlišení, rekonstrukci a velikosti ložiska, a proto se uvádí s ní.</p>
+  <h3>Co z toho plyne</h3>
+  <ul>
+  <li>Z LOR se obraz počítá <b>rekonstrukcí</b>. FBP je rychlé, iterativní metody (OSEM) umí zahrnout fyziku měření včetně PSF a TOF.</li>
+  <li>Před rekonstrukcí a během ní se opraví <b>náhodné koincidence, normalizace, rozptyl a útlum</b>. Pořadí odpovídá tomu, jak data vznikla.</li>
+  <li>Útlum se opravuje z CT. Jeho chyby (pohyb, kov) se projeví artefakty.</li>
+  <li>Výsledkem je kvantitativní obraz (kBq/ml, SUV), v němž se ale malá ložiska jeví chladnější.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Postup FBP a MLEM včetně vzorce, vliv počtu iterací a podmnožin, ACF = e<sup>μD</sup> (20 cm: 14,7 %, faktor 6,8), převod HU na μ pro 511 keV, artefakty (dýchání, kov, kontrast), podíl rozptylu 30 až 45 % v 3D PET, partial volume (vzorec koeficientu zotavení, 29 % pro ložisko o průměru FWHM), definice SUV, SUV<sub>max</sub>/SUV<sub>peak</sub>/SUL: <a href="https://socr.umich.edu/BPAD1/BPAD1_notes/BPAD1_Chap06_NuclearMedicine_PET_SPECT.html" target="_blank" rel="noopener">SOCR, učební poznámky k PET a SPECT, kap. 6.5–6.10</a>. Zpožděné okno a odhad z singles, normalizace (rovinný zdroj, rotující tyče, componentní metoda), odhad rozptylu z předběžného obrazu a mapy útlumu, CT-based korekce útlumu, OSEM zhruba B× rychlejší než MLEM, PSF modelování (Gibbsův jev), TOF rekonstrukce: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3039307" target="_blank" rel="noopener">Tong, Alessio, Kinahan: Image reconstruction for PET/CT scanners (PMC3039307)</a>. Hodnota μ pro vodu 0,096 cm⁻¹ je zaokrouhlený tabulkový údaj, který je třeba ověřit v NIST XCOM. Konkrétní algoritmus modelového odhadu rozptylu (single scatter simulation), model mrtvé doby a poločas F-18 jsou obecně známé a je třeba je doložit v učebnici. Údaje v grafech jsou ze zjednodušených simulací, ne z klinického přístroje.`,
+ quiz:[
+  {q:'Co je v PET výstupem měření, ze kterého se počítá obraz?',o:['Počty koincidencí na jednotlivých LOR (sinogram nebo list-mode)','Přímo 3D rozložení látky','Pouze energetické spektrum','Odhad dávky'],a:0,w:'Každá koincidence odpovídá jedné LOR. 3D rozložení se z nich vypočítá rekonstrukcí.'},
+  {q:'Proč se u FBP data filtrují rampovým filtrem?',o:['Aby se zvýšil šum','Aby se odstranilo rozmazání, které vznikne prostou zpětnou projekcí','Aby se změnila energie fotonů','Aby se zkrátila doba skenu'],a:1,w:'Prostá zpětná projekce zdroje rozmaže. Filtr obnoví vysoké frekvence a zdroje se zobrazí ostře.'},
+  {q:'Proč OSEM konverguje rychleji než MLEM?',o:['Používá lepší detektor','V jednom kroku zpracuje jen podmnožinu dat, takže se obraz zpřesňuje častěji (zhruba tolikrát rychleji, kolik je podmnožin)','Přeskakuje korekce','Nezahrnuje šum'],a:1,w:'Každá podmnožina dá vlastní aktualizaci obrazu, takže jeden průchod daty udělá víc kroků.'},
+  {q:'Jak se odhadují náhodné koincidence zpožděným oknem?',o:['Měří se druhé koincidenční okno, v němž je jedna událost zpožděna o dobu mnohem delší než okno, takže jsou v něm jen náhodné','Odečtou se rozptýlené','Měří se energie fotonů','Zkrátí se okno'],a:0,w:'Fotony ze společné anihilace se při velkém zpoždění nepotkají, a v zpožděném okně proto zbydou jen náhodné koincidence.'},
+  {q:'Proč je faktor útlumu v PET stejný pro celou LOR?',o:['Protože PET nemá útlum','Protože musí uniknout oba fotony a součet jejich drah je D, takže e^(−μa)·e^(−μ(D−a)) = e^(−μD)','Protože fotony mají stejnou energii','Protože PET používá kolimátor'],a:1,w:'Pravděpodobnost úniku obou fotonů závisí jen na celkové dráze D, ne na místě anihilace.'},
+  {q:'Jaké artefakty vznikají při CT korekci útlumu?',o:['Studený srpek na bázi plic při nezarovnání dýchání a falešně horká místa u kovu a kontrastní látky','Žádné','Jen šum','Jen rozmazání'],a:0,w:'Převod HU na μ je přibližný a při nezarovnání PET a CT nebo u kovu vznikají chyby. Proto se prohlíží i data bez korekce útlumu.'},
+  {q:'Co říká SUV = 1?',o:['Ložisko je zhoubné','Koncentrace ve tkáni odpovídá rovnoměrnému rozložení podané aktivity v celém těle','Aktivita je nulová','Rozlišení je 1 mm'],a:1,w:'SUV je koncentrace vydělená podanou aktivitou na gram hmotnosti těla. Hodnota 1 odpovídá rovnoměrnému rozložení.'}
+ ]
+};
+
+(function(){
+function bar(a,b,c,lab){
+  return '<p style="margin:10px 0 4px"><b>'+lab+'</b></p><div style="display:flex;height:26px;border-radius:5px;overflow:hidden;font-size:12.5px;line-height:26px;text-align:center;color:var(--fg)"><span style="flex:'+a+';background:color-mix(in srgb,var(--accent) 55%,transparent)">'+a+' %</span><span style="flex:'+b+';background:color-mix(in srgb,var(--accent) 25%,transparent)">'+b+' %</span><span style="flex:'+c+';background:color-mix(in srgb,var(--bad) 45%,transparent)">'+c+' %</span></div>';
+}
+var AGE='<p>Rozdělení přístrojů podle stáří uvádí zpráva COCIR (evropské sdružení výrobců zdravotnické techniky, data ke konci roku 2020). Pásma jsou 1 až 5 let, 6 až 10 let a více než 10 let. Zpráva cituje doporučení ESR: „přístroj starší než deset let už není na úrovni současné techniky a jeho výměna je nutná“. Za cíl („zlaté pravidlo“) označuje alespoň 60 % přístrojů mladších pěti let, nejvýše 30 % ve věku 6 až 10 let a nejvýše 10 % starších deseti let.</p>'+
+ bar(60,30,10,'Cíl COCIR (zlaté pravidlo): do 5 let, 6 až 10 let, nad 10 let')+bar(23,34,43,'Česko, PET (MI-PET), konec roku 2020')+
+ '<p class="muted" style="margin-top:6px">V Evropě je podle téže zprávy přes 10 let starých 22 % PET (asi 280 přístrojů). Česká čísla se týkají všech PET, ne jen PET/CT, a jsou o šest let stará. Pro SPECT a gamakamery zpráva čísla neuvádí.</p>';
+var LIFE='<p>Údaj „životnost“ má v praxi tři různé významy:</p><ul>'+
+ '<li><b>Technická životnost</b>: jak dlouho přístroj fyzicky funguje. U těžké techniky bývá víc než 10 let, ale s dalšími opravami.</li>'+
+ '<li><b>Doba, po kterou je přístroj „na úrovni doby“</b>: podle ESR cca 10 let, ve zdroji COCIR je to hranice pro nutnou výměnu.</li>'+
+ '<li><b>Ekonomická životnost (odpisy)</b>: v českých žádostech o stanovisko MZČR uvádějí nemocnice u SPECT/CT a SPECT kamer <b>8 let</b> (FN Plzeň, FN Olomouc) a <b>10 a více let</b> (IKEM).</li></ul>';
+var KDO='<h3>Kdo platí v ČR</h3>'+
+ '<ul><li><b>Pořízení platí nemocnice.</b> V použitých žádostech jde o <b>vlastní prostředky</b> (FN Plzeň, FN Olomouc). FN Olomouc zároveň uvádí, že požádá o spoluúčast Ministerstva zdravotnictví. U jedné nemocnice podle ČTK přispěla na PET/CT <b>evropská dotace</b>.</li>'+
+ '<li><b>Provoz a vyšetření platí zdravotní pojišťovny.</b> Hradí je jako zdravotní výkony podle ročně vydávané <b>úhradové vyhlášky</b> a seznamu výkonů. Nemocnici se přístroj vrací z úhrad za vyšetření.</li>'+
+ '<li><b>Nové kapacity i obnovu schvaluje Ministerstvo zdravotnictví</b> (komise pro posuzování přístrojů). Žádosti se dělí na <b>kategorii I</b> (obnova přístroje stejného typu na stejném místě) a nové kapacity. Stanovisko platí <b>36 měsíců</b>. Při posuzování zvažuje komise strategii oboru, efektivní využití, personální zajištění a pojišťovny.</li></ul>';
+var HOW='<h3>Jak se přístroj nemocnici vrátí</h3>'+
+ '<p>Nemocnice nemá z přístroje zisk přímo. Přístroj je investice, kterou splácí tím, že vyšetření, na která je potřebný, pojišťovna zaplatí víc, než stojí jeho provoz. Základní otázka je proto <b>kolik musí každé vyšetření přispět na samotný přístroj</b>. Dostaneme ji vydělením ceny (za dobu životnosti) a ročního servisu počtem vyšetření. Vyzkoušej na skutečných číslech z českých žádostí:</p>';
+CONTENT.spect[5]={
+ blocks:[
+ `<h3>Co se nejčastěji opravuje</h3>
+  <p>Gamakamera je kombinace mechaniky, detektorů a elektroniky. Opravy se dělí podle toho, kde se porucha projeví:</p>
+  <ul>
+  <li><b>Detektor</b>: krystal NaI(Tl) je citlivý na teplotní šoky a vlhkost (zakalení, praskliny), fotonásobiče stárnou a jejich zisk se mění. Výpadek se projeví v obraze uniformity (téma Stabilita a kontrola kvality).</li>
+  <li><b>Kolimátor</b>: poškození olověné mřížky (mechanické poškození při manipulaci) se projeví artefakty.</li>
+  <li><b>Mechanika</b>: gantry, pohyb detektorů a lůžko pacienta. Otáčí se kolem pacienta při každém vyšetření a je nejvíc namáhaná.</li>
+  <li><b>Elektronika a napájení</b>: vysoké napětí pro fotonásobiče, řídicí desky, chlazení a klimatizace místnosti.</li>
+  <li><b>CT část</b> (u SPECT/CT): rentgenka je hlavní opotřebitelná součást.</li>
+  </ul>
+  <p>V ověřených zdrojích je k tématu jen málo čísel. Jedna česká žádost o obnovu uvádí, že u starého přístroje z roku 1989 <b>rostla s věkem frekvence a nákladnost oprav</b> (FN Olomouc). Dva příklady plánovaných nákladů na servis jsou níže. Většina nemocnic má na přístroj servisní smlouvu s výrobcem. Podle průzkumu IMV (USA, 2024) obsluhuje PET systémy po záruce výrobce ve 75 % případů a smlouvy nejčastěji obsahují preventivní údržbu, telefonickou podporu, díly od výrobce a opravy softwaru. Údaje pro SPECT jsou podobné. Seznam závad výše je obecně známý a je třeba ho potvrdit u servisního technika nebo v učebnici.</p>
+  <h3>Životnost v EU</h3>`+LIFE+AGE,
+ `<h3>Cena: pořízení a provoz</h3>
+  <p>Ceny pocházejí z českých žádostí o stanovisko Ministerstva zdravotnictví (zveřejněny na webu MZČR):</p>
+  <div class="tbl"><table>
+  <thead><tr><th></th><th>FN Plzeň, SPECT/CT (obnova)</th><th>FN Olomouc, kardio SPECT s CZT (obnova)</th></tr></thead>
+  <tbody>
+  <tr><td>Pořizovací cena</td><td>29 mil. Kč vč. DPH</td><td>18,5 mil. Kč vč. DPH (15,3 mil. Kč bez DPH, průměr dvou nabídek)</td></tr>
+  <tr><td>Servis ročně</td><td>2 mil. Kč vč. DPH (full servis)</td><td>0,85 mil. Kč vč. DPH</td></tr>
+  <tr><td>Elektřina</td><td>20 MWh ročně</td><td>neuvedeno</td></tr>
+  <tr><td>Radiofarmaka a materiál ročně</td><td>neuvedeno</td><td>cca 1,74 mil. Kč (RF 1,65 mil. + materiál 0,08 mil.)</td></tr>
+  <tr><td>Počet výkonů</td><td>271 měsíčně (≈ 3 250 ročně)</td><td>404 měsíčně (≈ 4 850 ročně)</td></tr>
+  <tr><td>Životnost nového přístroje</td><td>8 let</td><td>nejméně 8 let</td></tr>
+  <tr><td>Úhrada pojišťovnou na výkon</td><td>cca 6 300 Kč vč. radiofarmaka</td><td>cca 1 374,50 Kč</td></tr>
+  <tr><td>Financování</td><td>vlastní prostředky</td><td>vlastní prostředky, bude žádat spoluúčast MZČR</td></tr>
+  </tbody></table></div>
+  <p>Jiný český údaj: podle ČTK stál nový SPECT „více než 14 milionů korun“. Rozdíl mezi cenami (14 až 29 mil. Kč) vychází z typu přístroje: SPECT/CT s dvěma detektory a CT je dražší než kardiologická kamera s CZT detektory. K ceně pořízení se přidávají servis, spotřební materiál a radiofarmaka.</p>`,
+ {w:'payback',k:'spect',title:'Kolik musí vyšetření přispět na přístroj',lead:'Vyber příklad z české žádosti, nebo změň údaje posuvníky. Čára ukazuje úhradu pojišťovny.'},
+ HOW.replace('Vyzkoušej na skutečných číslech z českých žádostí:','Hodnoty z tabulky výše stačí vložit do kalkulačky.')+
+ `<ul>
+  <li>V Plzni stojí přístroj a servis zhruba <b>1 700 Kč na výkon</b> z úhrady <b>6 300 Kč</b>.</li>
+  <li>V Olomouci vychází přístroj a servis na zhruba <b>650 Kč</b> a radiofarmaka s materiálem na zhruba <b>360 Kč</b> z úhrady <b>1 374 Kč</b>. Na personál, energie a režii zbývá asi 360 Kč.</li>
+  </ul>
+  <p>Přístroj a servis tak tvoří u SPECT zhruba čtvrtinu (Plzeň, 27 %) až polovinu (Olomouc, 47 %) úhrady za vyšetření. Počet výkonů je důležitější než cena přístroje: při polovičním počtu vyšetření se příspěvek na přístroj zdvojnásobí.</p>`+KDO+
+ `<h3>Úhrada za vyšetření</h3>
+  <p>Zdravotní pojišťovny hradí vyšetření podle <b>úhradové vyhlášky</b> (vydává ji každý rok Ministerstvo zdravotnictví) a <b>seznamu zdravotních výkonů</b>. Z vyhlášky na rok 2026 jsem ověřil jen obecná pravidla: výkony odbornosti 407 se hradí podle přílohy č. 3, uplatňují se bonifikace (například 0,06 za prodlouženou ordinační dobu, 0,04 za objednávkový systém) a úhrada za služby vykázané po 31. březnu 2027 se násobí koeficientem 0,95. Konkrétní výkony a jejich bodové hodnoty pro scintigrafii a SPECT, způsob hrazení radiofarmak a pravidla zvlášť účtovaného materiálu je třeba doplnit z přílohy vyhlášky a seznamu výkonů.</p>`,
+ {gloss:1}
+ ],
+ src:`Žádosti o stanovisko MZČR: <a href="https://mzd.gov.cz/wp-content/uploads/wepub/16974/36890/29%20FN%20Plze%C5%88-SPECT-CT,obnova.pdf" target="_blank" rel="noopener">FN Plzeň, SPECT/CT, obnova</a> (29 mil. Kč, servis 2 mil. Kč/rok, 20 MWh/rok, 271 výkonů měsíčně, životnost 8 let, úhrada cca 6 300 Kč), <a href="https://mzd.gov.cz/wp-content/uploads/wepub/16302/35405/13.%20%C5%BE%C3%A1dost%20FN%20Olomouc-SPECT%20kamera-obnova.pdf" target="_blank" rel="noopener">FN Olomouc, SPECT kamera s CZT, obnova</a> (18,5 mil. Kč vč. DPH, servis 847 088 Kč/rok, 404 výkonů měsíčně, 1 374,50 Kč na výkon, přístroj z roku 1989, rostoucí opravy), <a href="https://mzd.gov.cz/wp-content/uploads/wepub/17342/37611/13.IKEM-Spect-CT,gamakamera-obnova.pdf" target="_blank" rel="noopener">IKEM, SPECT/CT, obnova</a> (životnost 10 a více let). Stáří přístrojů, zlaté pravidlo 60/30/10 a citace ESR: <a href="https://www.cocir.org/wp-content/uploads/COCIR_Medical_Imaging_Equipment_Age_Profile_Density_-_2021_Edition-1.pdf" target="_blank" rel="noopener">COCIR, Medical Imaging Equipment Age Profile and Density, 2021</a>. Cena SPECT „přes 14 mil. Kč“: <a href="https://www.ceskenoviny.cz/zpravy/2428575" target="_blank" rel="noopener">ČTK (České noviny)</a>. Servisní smlouvy (podíl výrobce 75 %): <a href="https://www.auntminnie.com/practice-management/service/article/15744712/imv-petct-service-contracts-are-a-key-aspect-of-system-ownership" target="_blank" rel="noopener">IMV, AuntMinnie</a> (údaje pro PET v USA). Pravidla úhrad: <a href="https://mzd.gov.cz/wp-content/uploads/2025/11/Uhradova_vyhlaska_2026.pdf" target="_blank" rel="noopener">Úhradová vyhláška 2026</a> (ověřena jen obecná pravidla, přílohy s výkony nebyly dostupné). Seznam závad je obecně známý a je třeba ho doložit od servisního technika. Právní základ činnosti komise a konkrétní kódy výkonů je třeba doplnit.`,
+ quiz:[
+  {q:'Který údaj o životnosti SPECT/CT uvádějí české nemocnice v žádostech o stanovisko MZČR?',o:['Vždy přesně 3 roky','8 let (FN Plzeň, FN Olomouc), IKEM 10 a více let','Vždy 30 let','Životnost se v žádostech neuvádí'],a:1,w:'V použitých žádostech je ekonomická životnost nového přístroje 8 let, u IKEM 10 a více let.'},
+  {q:'Co je podle COCIR „zlaté pravidlo“ pro stáří přístrojů?',o:['Nejvýše 10 % přístrojů nad 10 let, nejvýše 30 % ve věku 6 až 10 let a alespoň 60 % do 5 let','Všechny přístroje musí být starší než 10 let','Alespoň 60 % přístrojů starších 10 let','Stáří se nesleduje'],a:0,w:'Pravidlo COCIR: ≥ 60 % do 5 let, ≤ 30 % ve věku 6 až 10 let, ≤ 10 % starších než 10 let.'},
+  {q:'Kdo hradí pořízení přístroje a kdo vyšetření v ČR?',o:['Pořízení nemocnice (vlastní zdroje, dotace, spoluúčast MZČR), vyšetření zdravotní pojišťovny','Obojí platí pacient','Obojí platí pojišťovna','Obojí platí stát'],a:0,w:'Přístroj pořizuje nemocnice, vyšetření se hradí z veřejného zdravotního pojištění podle úhradové vyhlášky.'},
+  {q:'Co rozumíme kategorií I v žádosti o stanovisko MZČR?',o:['Nová kapacita na novém místě','Obnovu přístroje stejného typu na stejném místě u stejného poskytovatele','Vyřazení přístroje','Pronájem přístroje'],a:1,w:'Kategorie I je obnova identického přístroje na stejném místě. Nové kapacity se posuzují přísněji.'},
+  {q:'Jak dlouho platí stanovisko komise MZČR k nové kapacitě?',o:['6 měsíců','12 měsíců','36 měsíců','Neomezeně'],a:2,w:'Stanovisko platí 36 měsíců od podpisu předsedy komise.'},
+  {q:'Proč je počet vyšetření důležitější než samotná cena přístroje pro návratnost?',o:['Cena přístroje nehraje roli','Příspěvek na přístroj na jedno vyšetření je cena/(životnost × počet vyšetření) + servis/počet, takže při polovičním počtu vyšetření se zdvojnásobí','Pojišťovna platí podle ceny přístroje','Počet vyšetření nelze ovlivnit'],a:1,w:'Splátka přístroje se rozkládá na všechna vyšetření. Při menším počtu je na každé větší část ceny.'},
+  {q:'Co patří mezi nejčastěji opravované části SPECT/CT?',o:['Jen monitor','Detektory (fotonásobiče, krystal), kolimátor, mechanika gantry a lůžka, elektronika a rentgenka CT','Jen kabeláž budovy','Jen software'],a:1,w:'Jde o součásti, které jsou buď opotřebitelné (rentgenka, mechanika), nebo citlivé (detektor). Seznam je obecně známý a je třeba ho potvrdit u servisního technika.'}
+ ]
+};
+CONTENT.pet[5]={
+ blocks:[
+ `<h3>Co se nejčastěji opravuje</h3>
+  <p>PET/CT se skládá z PET prstence, CT a pomocných systémů. Opravy se dělí podle toho, kde se porucha projeví:</p>
+  <ul>
+  <li><b>Detektorové bloky</b>: krystal s fotodetektory (fotonásobiče nebo SiPM) a jejich elektronika. Vadný blok se pozná při denní kontrole kvality jako výpadek v obrazu naměřeném bez pacienta. Příklad z literatury: u PET/CT s 35 moduly po 8 blocích (13 440 krystalů) byla při denní kontrole zjištěna závada jednoho bloku a vyměnil se celý detektorový modul. Protože vada zasahovala méně než 1 % krystalů, pracoviště mohlo část vyšetření dál provádět (Tayal et al. 2021).</li>
+  <li><b>Chlazení a prostředí</b>: detektory vyžadují stálou teplotu a vlhkost (v případě z literatury 20 ± 2 °C a 45 ± 5 % vlhkosti), proto je poruchou i klimatizace místnosti.</li>
+  <li><b>Elektronika</b>: koincidenční obvody, vysoké napětí, napájení.</li>
+  <li><b>Mechanika</b>: gantry a lůžko pacienta.</li>
+  <li><b>CT část</b>: rentgenka je hlavní opotřebitelná součást.</li>
+  </ul>
+  <p>Dopad poruchy je u PET omezený: podle citované literatury mění jeden vadný blok naměřené SUV max u fantomu zhruba o −2 %, dva bloky o −3 %. Další údaje o poruchovosti ve zdrojích nejsou, proto je seznam výše obecně známý a je třeba ho potvrdit u servisního technika nebo v učebnici. Většina PET systémů po záruce je v servisní smlouvě s výrobcem (podle IMV v USA 75 % PET servisuje výrobce).</p>
+  <h3>Životnost v EU</h3>`+LIFE.replace('v českých žádostech o stanovisko MZČR uvádějí nemocnice u SPECT/CT a SPECT kamer <b>8 let</b> (FN Plzeň, FN Olomouc) a <b>10 a více let</b> (IKEM).','v českých žádostech o stanovisko MZČR uvádějí nemocnice u SPECT/CT a SPECT kamer <b>8 let</b> a <b>10 a více let</b>. Pro PET/CT jsem žádný údaj o ekonomické životnosti nenašel, desetiletá servisní smlouva u jednoho PET/CT ale naznačuje očekávaný provoz kolem 10 let.')+AGE,
+ `<h3>Cena: pořízení a provoz</h3>
+  <p>Ceny PET/CT z českých médií (zdroje níže):</p>
+  <div class="tbl"><table>
+  <thead><tr><th>Přístroj</th><th>Cena</th><th>Poznámka</th></tr></thead>
+  <tbody>
+  <tr><td>PET/CT (ČTK, 2023)</td><td>147 mil. Kč</td><td>včetně servisu na 10 let, evropská dotace, cca 20 pacientů denně</td></tr>
+  <tr><td>Siemens Biograph Vision 600 (Liberec, Forbes)</td><td>150 mil. Kč</td><td>označen za „nejmodernější diagnostický PET/CT v Česku“</td></tr>
+  <tr><td>VFN: PET/CT a dvě gamakamery (komerční prezentace)</td><td>více než 154 mil. Kč</td><td>3 500 vyšetření ročně, plán 4 000, až 19 za pracovní den</td></tr>
+  </tbody></table></div>
+  <p>PET/CT je tedy řádově dražší než SPECT/CT (v použitých žádostech 18 až 29 mil. Kč). Součástí provozu je navíc <b>radiofarmakum</b>. Nejčastější v ČR je 18F-FDG (analog glukózy), jehož poločas je 110 minut, takže se musí dovézt ze zdroje (cyklotronu) v den vyšetření. Cenu FDG ani cenu cyklotronu jsem ve zdrojích nenašel.</p>
+  <p>V PET/CT se tak výdaje skládají z pořízení (často včetně dlouhého servisu), radiofarmaka, personálu, prostor a stínění, energií a CT části.</p>`,
+ {w:'payback',k:'pet',title:'Kolik musí vyšetření přispět na přístroj',lead:'Cena 147 mil. Kč a počet vyšetření jsou z českých zdrojů. Změň počet vyšetření nebo životnost a sleduj příspěvek na výkon.'},
+ HOW.replace('Vyzkoušej na skutečných číslech z českých žádostí:','Hodnoty z tabulky výše stačí vložit do kalkulačky.')+
+ `<p>Příklad: při ceně 147 mil. Kč, 10 letech a 3 500 vyšetřeních ročně musí každé vyšetření přispět <b>4 200 Kč</b> jen na splacení přístroje (servis je v ceně). Úhradu pojišťovny za výkon PET/CT jsem v použitých zdrojích nenašel, a proto ji nelze s tímto číslem porovnat. Platí ale stejně jako u SPECT, že cenu přístroje rozkládá počet vyšetření: při 5 000 vyšetřeních ročně klesá příspěvek na 2 940 Kč.</p>
+  <p>Využití přístroje proto komise MZČR posuzuje: například nové PET/CT v Kyjově <b>nedoporučila</b> (hlasování 0 pro, 12 proti, 5 se zdrželo) s odůvodněním, že PET/CT mají být umisťovány především do nemocnic s komplexním onkologickým centrem, kraj už má víc PET/CT než průměr a nemocnice neměla zajištěný personál.</p>`+KDO.replace('<li><b>Pořízení platí nemocnice.</b>','<li><b>Pořízení platí nemocnice.</b> U PET/CT je to řádově 150 mil. Kč, a proto je častá dotace.')+
+ `<h3>Úhrada za vyšetření</h3>
+  <p>Zdravotní pojišťovny hradí vyšetření podle <b>úhradové vyhlášky</b> (vydává ji každý rok Ministerstvo zdravotnictví) a <b>seznamu zdravotních výkonů</b>. Z vyhlášky na rok 2026 jsem ověřil jen obecná pravidla: výkony odbornosti 407 se hradí podle přílohy č. 3, uplatňují se bonifikace (například 0,06 za prodlouženou ordinační dobu, 0,04 za objednávkový systém) a úhrada za služby vykázané po 31. březnu 2027 se násobí koeficientem 0,95. Konkrétní výkon PET/CT, jeho bodovou hodnotu a způsob hrazení radiofarmaka je třeba doplnit z přílohy vyhlášky a seznamu výkonů. České doporučení pro onkologii říká, že PET se provádí výhradně v kombinaci s morfologickou metodou (CT nebo MR).</p>`,
+ {gloss:1}
+ ],
+ src:`Ceny PET/CT: <a href="https://www.ceskenoviny.cz/zpravy/2428575" target="_blank" rel="noopener">ČTK (České noviny): 147 mil. Kč včetně servisu na 10 let, evropská dotace</a>, <a href="https://forbes.cz/high-tech-zdravi-jake-technologicke-vychytavky-si-poridily-ceske-nemocnice/" target="_blank" rel="noopener">Forbes: Liberec, 150 mil. Kč</a>, <a href="https://www.ceskenoviny.cz/zpravy/2455888" target="_blank" rel="noopener">ČTK, komerční prezentace VFN: 154 mil. Kč, 3 500 vyšetření ročně</a>. Posuzování nových kapacit: <a href="https://ppo.mzcr.cz/upload/files/jednani-11-12-2023-nove-kapacity-14-stanovisko-nemocnice-kyjov-p-o-pet-ct-6591cbbc60cbd.pdf" target="_blank" rel="noopener">stanovisko komise MZČR k PET/CT Kyjov (11. 12. 2023)</a>, <a href="https://ppo.mzcr.cz/upload/files/jednani-30-dubna-2026-nove-kapacity-13-stanovisko-pk-fakultni-thomayerova-nemocnice-pet-ct-6a0f144ef1c14.pdf" target="_blank" rel="noopener">stanovisko k PET/CT Thomayerova nemocnice (30. 4. 2026, odloženo, platnost 36 měsíců)</a>. Stáří přístrojů a zlaté pravidlo: <a href="https://www.cocir.org/wp-content/uploads/COCIR_Medical_Imaging_Equipment_Age_Profile_Density_-_2021_Edition-1.pdf" target="_blank" rel="noopener">COCIR 2021</a>. Poruchy detektorových bloků a denní kontrola: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8320834" target="_blank" rel="noopener">Tayal et al., Indian J Nucl Med 2021 (PMC8320834)</a>. Servisní smlouvy: <a href="https://www.auntminnie.com/practice-management/service/article/15744712/imv-petct-service-contracts-are-a-key-aspect-of-system-ownership" target="_blank" rel="noopener">IMV, AuntMinnie</a> (USA). Pravidla úhrad: <a href="https://mzd.gov.cz/wp-content/uploads/2025/11/Uhradova_vyhlaska_2026.pdf" target="_blank" rel="noopener">Úhradová vyhláška 2026</a> (ověřena jen obecná pravidla). Doporučení pro onkologii: <a href="https://kdp.uzis.cz/res/guideline/16-pet-ct-v-diagnostice-kontrole-lecby-onkologickych-onemocneni-final.pdf" target="_blank" rel="noopener">ÚZIS, PET/CT v diagnostice a kontrole léčby onkologických onemocnění</a>. Poločas F-18 a seznam závad jsou obecně známé a je třeba je doložit v učebnici. Úhradu za výkon PET/CT, cenu FDG a právní základ komise jsem v použitých zdrojích nenašel.`,
+ quiz:[
+  {q:'Kolik stojí PET/CT podle českých zdrojů?',o:['Zhruba 1 mil. Kč','Zhruba 150 mil. Kč (147 až 154 mil. Kč)','Zhruba 1 mld. Kč','Zhruba 5 mil. Kč'],a:1,w:'ČTK uvádí 147 mil. Kč včetně desetiletého servisu, Forbes 150 mil. Kč (Liberec), komerční prezentace VFN více než 154 mil. Kč včetně dvou gamakamer.'},
+  {q:'Proč komise MZČR nedoporučila nové PET/CT v Kyjově?',o:['Přístroj byl příliš drahý','PET/CT mají být především v nemocnicích s komplexním onkologickým centrem, kraj má víc PET/CT než průměr a chyběl personál','Kvůli nedostatku pacientů v celé ČR','Z důvodu radiační ochrany'],a:1,w:'Komise zdůvodnila zamítnutí umístěním přístrojů (KOC), vyšším počtem PET/CT v kraji než je průměr a nezajištěným personálem.'},
+  {q:'Která část detektoru PET se při závadě najde denní kontrolou kvality?',o:['Pouze software','Vadný detektorový blok (fotodetektor, krystal, elektronika), jehož výpadek je vidět v obrazu bez pacienta','Pouze lůžko','Pouze CT'],a:1,w:'Denní kontrola (scan bez pacienta) ukáže výpadek bloku. V případu z literatury se vyměnil celý modul.'},
+  {q:'Kolik procent evropských PET je podle COCIR starších než 10 let?',o:['2 %','22 %','50 %','90 %'],a:1,w:'Ke konci roku 2020 bylo v Evropě přes 10 let starých 22 % PET (asi 280 přístrojů). V Česku 43 %.'},
+  {q:'Jaké je zlaté pravidlo COCIR pro stáří přístrojů?',o:['≥ 60 % do 5 let, ≤ 30 % ve věku 6 až 10 let, ≤ 10 % nad 10 let','100 % starších 10 let','≥ 60 % starších 10 let','Neexistuje'],a:0,w:'Pravidlo COCIR: ≥ 60 % do 5 let, ≤ 30 % ve věku 6 až 10 let, ≤ 10 % starších než 10 let.'},
+  {q:'Proč je počet vyšetření důležitý pro návratnost PET/CT?',o:['Nehraje roli','Cena přístroje se rozkládá na všechna vyšetření, takže při dvojnásobném počtu je příspěvek na jedno vyšetření poloviční','Pojišťovna platí podle ceny přístroje','Počet určuje výrobce'],a:1,w:'Příspěvek na přístroj na jedno vyšetření = cena / (životnost × počet vyšetření). Např. 147 mil. Kč/(10 × 3 500) = 4 200 Kč.'},
+  {q:'Kdo platí pořízení PET/CT a kdo vyšetření v ČR?',o:['Pořízení nemocnice (vlastní zdroje, často evropská dotace), vyšetření zdravotní pojišťovny','Pořízení pojišťovna, vyšetření pacient','Vše pacient','Vše stát'],a:0,w:'Nemocnice přístroj kupuje (u PET/CT bývá dotace), vyšetření hradí zdravotní pojišťovny podle úhradové vyhlášky.'}
+ ]
+};
+GLOSS.spect.push(
+ ['Kategorie I (MZČR)','Žádost o obnovu přístroje stejného typu na stejném místě u stejného poskytovatele.'],
+ ['Úhradová vyhláška','Každoročně vydávaná vyhláška Ministerstva zdravotnictví, podle které pojišťovny hradí zdravotní služby.'],
+ ['Full servis','Servisní smlouva, ve které výrobce za roční paušál zajišťuje údržbu a opravy včetně dílů.'],
+ ['COCIR','Evropské sdružení výrobců zdravotnické techniky, které sleduje stáří přístrojů v zemích EU.']
+);
+GLOSS.pet.push(
+ ['KOC','Komplexní onkologické centrum. MZČR u nových PET/CT preferuje nemocnice, které ho mají.'],
+ ['Úhradová vyhláška','Každoročně vydávaná vyhláška Ministerstva zdravotnictví, podle které pojišťovny hradí zdravotní služby.'],
+ ['Servisní smlouva','Smlouva s výrobcem nebo třetí stranou o údržbě a opravách přístroje, často na celou dobu provozu.'],
+ ['COCIR','Evropské sdružení výrobců zdravotnické techniky, které sleduje stáří přístrojů v zemích EU.']
+);
+})();
+
+(function(){
+var WHY='<h3>Proč se kontroluje</h3>'+
+ '<p>Přístroj, který na pohled funguje, může přesto měřit špatně. Příčiny jsou pomalé: stárnou fotodetektory, mění se jejich zisk, vlhkost a teplota ovlivňují krystaly, po servisu se mohou rozladit kalibrace. Chyby se projeví buď <b>artefakty</b> v obraze (skvrny, pruhy), nebo <b>kvantitativní chybou</b> (změněné SUV). Žádná z nich nemusí být při pohledu na jeden snímek patrná. Proto se přístroj v provozu pravidelně testuje na <b>fantomech</b> (objektech se známým rozložením aktivity) a výsledky se porovnávají s <b>referenčními hodnotami</b> z přejímací zkoušky. Cílem není změřit absolutní kvalitu, ale zachytit <b>změnu</b>.</p>';
+var WHO='<h3>Kdo určuje pravidla</h3>'+
+ '<ul>'+
+ '<li><b>Zákon a vyhláška.</b> Zdroje ionizujícího záření (gamakamera s CT, PET/CT s rentgenkou a radiofarmaky) podléhají <b>atomovému zákonu č. 263/2016 Sb.</b> a <b>vyhlášce č. 422/2016 Sb.</b> o radiační ochraně a zabezpečení radionuklidového zdroje. Zkoušky zdrojů upravují zejména její §§ 26 až 32, obsah programu zajištění radiační ochrany §§ 51 a 52.</li>'+
+ '<li><b>SÚJB</b> (Státní úřad pro jadernou bezpečnost) vykonává státní dozor, vydává povolení a <b>doporučení</b>, jak požadavky plnit. Doporučení DR-RO-4.2 popisuje, co má obsahovat <b>program zajištění radiační ochrany</b> (PZRO).</li>'+
+ '<li><b>Držitel povolení</b> (nemocnice) odpovídá za to, kdo zkoušky objedná, kdo je provede, kde jsou protokoly a jak se řeší závady. Rozsah a četnost <b>zkoušek provozní stálosti</b> si určuje sám, i když je zadá externě, odpovědnost zůstává jeho.</li>'+
+ '<li><b>Dodavatel nebo specializovaná firma.</b> Přejímací zkoušky a zkoušky dlouhodobé stability může provádět jen subjekt s příslušným povolením, obvykle externí.</li>'+
+ '<li><b>Metrologie.</b> Stanovená měřidla (například aktivimetr, ověřovaný ČMI nebo AMS) se musí odlišit od pracovních (kalibrovaných).</li>'+
+ '<li><b>Mezinárodní normy a doporučení</b> neurčují povinnost, ale způsob měření a hodnocení: <b>NEMA NU 1</b> (gamakamery) a <b>NU 2</b> (PET) definují měření parametrů přístroje a výrobci podle nich uvádějí hodnoty, <b>IAEA</b> vydává doporučené postupy (HHS č. 6 pro SPECT).</li>'+
+ '</ul>'+
+ '<h3>Druhy zkoušek</h3>'+
+ '<div class="tbl"><table><thead><tr><th>Zkouška</th><th>Kdy</th><th>Kdo</th><th>K čemu</th></tr></thead><tbody>'+
+ '<tr><td><b>Přejímací</b> (PZ)</td><td>před uvedením do provozu a po větší opravě</td><td>subjekt s povolením</td><td>ověří, že přístroj splňuje parametry výrobce, a vytvoří referenční hodnoty</td></tr>'+
+ '<tr><td><b>Dlouhodobé stability</b> (ZDS)</td><td>v delších intervalech</td><td>subjekt s povolením</td><td>porovná stav s referencí, určí rozsah provozních zkoušek</td></tr>'+
+ '<tr><td><b>Provozní stálosti</b> (ZPS)</td><td>denně až ročně</td><td>pracoviště (případně smluvně)</td><td>rychlé ověření, že se přístroj nezměnil</td></tr>'+
+ '</tbody></table></div>'+
+ '<p>IAEA používá stejné rozdělení: <b>akceptační</b> testy ověřují parametry výrobce, <b>referenční</b> testy dávají základ pro porovnávání a <b>rutinní</b> testy se opakují týdně, měsíčně, čtvrtletně a ročně. Denní <b>operační kontroly</b> mají být jednoduché a trvat zhruba 15 minut.</p>';
+var PH='<h3>Fantomy</h3>'+
+ '<div class="tbl"><table><thead><tr><th>Fantom</th><th>K čemu slouží</th></tr></thead><tbody>'+
+ '<tr><td>Plošný nebo bodový zdroj záření (flood)</td><td>rovnoměrnost odezvy (uniformita), citlivost, poloha fotopíku</td></tr>'+
+ '<tr><td>Pásový (bar) fantom</td><td>prostorové rozlišení gamakamery (rozlišitelné čáry 3 a 4 mm)</td></tr>'+
+ '<tr><td>Jaszczakův fantom (koule a tyčinky v homogenním válci)</td><td>komplexní kontrola kvality tomografického obrazu</td></tr>'+
+ '<tr><td>Válec s vodou a F-18 nebo pevný válec s Ge-68</td><td>kalibrace, normalizace a homogenita PET</td></tr>'+
+ '<tr><td>NEMA IEC „body“ fantom (šest koulí o průměru 10 až 37 mm)</td><td>koeficienty zotavení, efekt částečného objemu, akreditace EARL</td></tr>'+
+ '<tr><td>Kapilára (≤ 1 mm) nebo bodový zdroj</td><td>prostorové rozlišení PET (FWHM)</td></tr>'+
+ '</tbody></table></div>';
+CONTENT.spect[6]={
+ blocks:[
+ WHY+WHO,
+ `<h3>Zkoušky SPECT podle doporučení SÚJB</h3>
+  <p>Doporučení SÚJB pro přístrojovou techniku v nukleární medicíně (pracovní verze) uvádí tyto zkoušky. Většina tolerancí je vztažena k údaji výrobce a k referenci z přejímací zkoušky.</p>
+  <div class="tbl"><table><thead><tr><th>Zkouška</th><th>Četnost</th><th>Tolerance</th></tr></thead><tbody>
+  <tr><td>Denní test (pozadí 60 s, ≥ 3 × 10⁶ impulsů)</td><td>denně</td><td>pík 138 až 142 keV pro Tc-99m (120 až 124 keV pro Co-57)</td></tr>
+  <tr><td>Homogenita a mapa citlivosti</td><td>týdně až měsíčně</td><td>integrální i diferenciální ≤ 10 % (pixel 4 až 5 mm, 30 × 10⁶ impulsů), ≤ 5 % pro pixel 8 až 10 mm</td></tr>
+  <tr><td>Polohové rozlišení (kvantitativní)</td><td>ročně</td><td>FWHM horší než výrobce nejvýše o 10 %, než reference nejvýše o 5 %</td></tr>
+  <tr><td>Citlivost</td><td>ročně</td><td>nižší než výrobce nejvýše o 10 %, než reference o 5 %</td></tr>
+  <tr><td>Více-okénková registrace</td><td>ročně</td><td>≤ 2 mm</td></tr>
+  <tr><td><b>Střed rotace</b></td><td>měsíčně</td><td>odchylka těžiště nejvýše půl pixelu</td></tr>
+  <tr><td>Tomografické prostorové rozlišení</td><td>ročně</td><td>nehorší než výrobce o víc než 10 %</td></tr>
+  <tr><td>Tomografická homogenita</td><td>ročně</td><td>H ≤ 20 %</td></tr>
+  <tr><td>Komplexní test (Jaszczakův fantom)</td><td>ročně</td><td>vidět alespoň 4 koule a 4 oblasti tyčinek</td></tr>
+  <tr><td>Objemová citlivost (křížová kalibrace)</td><td>jen při potřebě absolutní kvantifikace</td><td>podle výrobce</td></tr>
+  </tbody></table></div>
+  <p>Test nejdůležitější pro každodenní provoz je <b>uniformita</b>: vadný fotonásobič nebo poškozený krystal se v ní projeví skvrnou, a ve SPECT rekonstrukce z takového snímku vytvoří prstencové artefakty. Vyzkoušej, jak se projeví různé vady a proč je předepsán počet impulsů:</p>`,
+ {w:'flood',title:'Test uniformity',lead:'Vyber vadu a počet impulsů. Sleduj, kdy je odchylka v obraze větší než tolerance.'},
+ `<h3>Střed rotace</h3>
+  <p>Při SPECT se detektor otáčí kolem pacienta a rekonstrukce předpokládá, že <b>osa otáčení</b> prochází přesně středem obrazu. Pokud se skutečná osa liší, zdroj se v každém úhlu zobrazí na špatném místě a rekonstrukce vytvoří <b>rozmazaný oblouk až prstenec</b> místo bodu. Test se proto dělá měsíčně se zdrojem mimo osu a vyhodnotí se odchylka od správné sinusovky:</p>`,
+ {w:'cor',title:'Chyba středu rotace',lead:'Posouvej chybu středu rotace a sleduj sinogram a obraz bodového zdroje.'},
+ `<h3>Dlouhodobá stabilita: sledování v čase</h3>
+  <p>Jednotlivá hodnota sama nic neříká. Výsledek každodenního testu se zapisuje do <b>řídicího diagramu</b> a porovnává se s referencí a tolerancí. Dvě různé poruchy mají různý obraz: pomalý drift se pozná podle trendu dřív, než překročí toleranci, a skok po zásahu servisu se projeví ihned. Vyzkoušej:</p>`,
+ {w:'drift',k:'spect',title:'Denní test poloh fotopíku',lead:'Vyber chování přístroje a sleduj, kdy hodnota opustí toleranci.'},
+ PH+
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Pravidla určuje zákon 263/2016 Sb. a vyhláška 422/2016 Sb., státní dozor dělá SÚJB, provozovatel odpovídá za provedení zkoušek.</li>
+  <li>Denně se kontroluje poloha fotopíku a uniformita, měsíčně střed rotace, ročně rozlišení, citlivost a komplexní test na Jaszczakově fantomu.</li>
+  <li>Cílem je zachytit <b>změnu proti referenci</b>, ne změřit absolutní kvalitu.</li>
+  <li>Při překročení tolerance se test zopakuje a při trvající vadě se volá servis. Po větší opravě se dělá nová přejímací zkouška.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Zkoušky SPECT, četnosti a tolerance (denní test, homogenita ≤ 10 %, střed rotace ≤ ½ pixelu, tomografická homogenita ≤ 20 %, Jaszczakův fantom, polohové rozlišení, citlivost): <a href="https://sujb.gov.cz/fileadmin/sujb/docs/radiacni-ochrana/lekarske_ozareni/Doporuceni_NM/pracovni_verze_pristrojova_technika.pdf" target="_blank" rel="noopener">SÚJB, Doporučení pro nukleární medicínu, přístrojová technika (pracovní verze)</a>. Právní základ (zákon č. 263/2016 Sb., vyhláška č. 422/2016 Sb., §§ 26 až 32 a 51, 52), kdo zkoušky provádí, odpovědnost držitele povolení, měřidla, záznamy: <a href="https://sujb.gov.cz/fileadmin/sujb/docs/dokumenty/publikace/DR-RO-4-2-Rev-0-0.pdf" target="_blank" rel="noopener">SÚJB, Doporučení DR-RO-4.2: Program zajištění radiační ochrany (účinnost od 1. 10. 2018)</a>. Akceptační, referenční a rutinní testy, denní kontroly: <a href="https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1394_web.pdf" target="_blank" rel="noopener">IAEA, Quality Assurance for SPECT Systems, Human Health Series č. 6 (2009)</a>. Doporučení SÚJB je označeno jako pracovní verze a vyhláška č. 422/2016 Sb. nebyla v plném znění ověřena. NEMA NU 1 je zmíněna jen obecně a je třeba ji doložit v normě. Simulace v grafech jsou ilustrační.`,
+ quiz:[
+  {q:'Co upravuje atomový zákon 263/2016 Sb. a vyhláška 422/2016 Sb. ve vztahu ke kontrole kvality?',o:['Pouze cenu přístrojů','Radiační ochranu a zkoušky zdrojů ionizujícího záření, včetně zkoušek přejímacích, dlouhodobé stability a provozní stálosti','Pouze školení personálu','Pouze dopravu radiofarmak'],a:1,w:'Vyhláška 422/2016 Sb. upravuje zkoušky zdrojů (§§ 26 až 32) a program zajištění radiační ochrany (§§ 51 a 52).'},
+  {q:'Kdo smí provádět přejímací zkoušky a zkoušky dlouhodobé stability?',o:['Kdokoliv na oddělení','Jen subjekt s příslušným povolením, obvykle externí firma','Pouze pacient','Pouze výrobce fantomů'],a:1,w:'Podle doporučení SÚJB DR-RO-4.2 je může provádět jen subjekt s příslušným povolením.'},
+  {q:'Kdo určuje rozsah a četnost zkoušek provozní stálosti?',o:['Držitel povolení (nemocnice), který odpovídá i při zadání externí firmě','Pojišťovna','Pacient','Výrobce fantomu'],a:0,w:'ZPS si určuje držitel povolení. Pokud je zajišťuje smluvně, zůstává za ně plně odpovědný.'},
+  {q:'Jaká je v doporučení SÚJB tolerance středu rotace?',o:['Nejvýše 1 cm','Odchylka těžiště nejvýše půl pixelu','Nejvýše 10 %','Žádná'],a:1,w:'Test se dělá měsíčně a maximální odchylka těžiště od proložení nesmí překročit polovinu pixelu.'},
+  {q:'Co způsobí chybný střed rotace ve SPECT?',o:['Bod se zobrazí jako rozmazaný oblouk nebo prstenec','Obraz se zvětší','Zmizí šum','Zvýší se energie fotonů'],a:0,w:'Rekonstrukce předpokládá osu ve středu obrazu. Při posunu se zdroj v každém úhlu zobrazí jinde a vznikne rozmazaný oblouk až prstenec.'},
+  {q:'Proč se uniformita hodnotí při velkém počtu impulsů (30 × 10⁶)?',o:['Aby snímek vypadal hezky','Aby statistický šum sám nepřekročil toleranci a nemaskoval skutečnou vadu','Aby se zvýšil dosvit krystalu','Protože fotonásobiče potřebují zahřátí'],a:1,w:'Při malém počtu impulsů je Poissonův šum na pixel velký a odchylka max−min se může přiblížit tolerance i bez vady.'},
+  {q:'Co je cílem denního testu v provozu?',o:['Změřit absolutní kvalitu přístroje','Zachytit změnu proti referenci (drift, skok) dřív, než ovlivní vyšetření','Zjistit diagnózu pacienta','Zvýšit citlivost'],a:1,w:'Denní test je rychlý a jeho smyslem je porovnání s referencí a tolerancí.'}
+ ]
+};
+CONTENT.pet[6]={
+ blocks:[
+ WHY+WHO,
+ `<h3>Zkoušky PET podle doporučení SÚJB</h3>
+  <p>Doporučení SÚJB pro přístrojovou techniku v nukleární medicíně (pracovní verze) uvádí pro PET a PET/CT tyto zkoušky. Součástí hybridního přístroje je i rentgenka CT, proto podléhá přejímacím zkouškám a zkouškám dlouhodobé stability jako zdroj ionizujícího záření.</p>
+  <div class="tbl"><table><thead><tr><th>Zkouška</th><th>Četnost</th><th>Postup a tolerance</th></tr></thead><tbody>
+  <tr><td>Denní test systémovými nástroji</td><td>denně před provozem</td><td>zdroj Ge-68 (tyč nebo válec), tolerance stanovuje výrobce</td></tr>
+  <tr><td>Základní test kvality obrazu (alternativa)</td><td>denně nebo týdně</td><td>vodní fantom s 20 až 50 MBq F-18 FDG, SUV v oblasti zájmu 1,0 ± 5 %</td></tr>
+  <tr><td>Normalizace</td><td>podle výrobce, obvykle měsíčně až čtvrtletně</td><td>vodní válec s FDG nebo pevný Ge-68, hodnotí se vizuálně, před novou normalizací se zálohují stará data</td></tr>
+  <tr><td><b>Křížová kalibrace</b></td><td>podle výrobce, obvykle čtvrtletně, a po zásahu</td><td>válec s FDG a stejný aktivimetr jako při klinické práci, shoda do 5 %</td></tr>
+  <tr><td>Homogenita obrazu</td><td>čtvrtletně</td><td>≥ 20 × 10⁶ impulsů na řez, H = (I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>) ≤ 20 %</td></tr>
+  <tr><td>Prostorové rozlišení</td><td>ročně</td><td>kapilára ≤ 1 mm, FWHM horší než výrobce nejvýše o 10 %</td></tr>
+  <tr><td>Komplexní test (Jaszczakův fantom)</td><td>ročně</td><td>u současných systémů 5 dílů tyčinek a 5 koulí</td></tr>
+  <tr><td>Efekt částečného objemu</td><td>ročně</td><td>NEMA fantom, koule : pozadí = 10 : 1, koeficienty zotavení. Číselná tolerance není dána</td></tr>
+  </tbody></table></div>
+  <p>Křížová kalibrace převádí počty koincidencí na koncentraci aktivity a bez ní nelze počítat SUV. Proto musí platit i to, že je změřena <b>stejným aktivimetrem</b>, kterým se měří podaná aktivita pacientům (pevný Ge-68 fantom se na kalibraci nehodí, protože nesouvisí s klinicky podávanou aktivitou).</p>
+  <h3>Výpadek detektorového bloku</h3>
+  <p>Denní test odhalí závadu detektorového bloku. Protože se koincidence tvoří mezi bloky, vyřadí vadný blok všechny spojnice, na nichž se podílí. Vyzkoušej, kolik jich je:</p>`,
+ {w:'blank',title:'Výpadek bloku v prstenci',lead:'Změň počet bloků a počet vadných. Matice ukazuje, které páry bloků nezaznamenají žádnou koincidenci.'},
+ `<h3>Dlouhodobá stabilita: sledování v čase</h3>
+  <p>Jednotlivá hodnota sama nic neříká. Výsledek denního testu se zapisuje do <b>řídicího diagramu</b> a porovnává s referencí a tolerancí. Dvě různé poruchy mají různý obraz: pomalý drift (stárnutí fotodetektorů, rozladění) se pozná podle trendu dřív, než překročí toleranci, skok po zásahu servisu se projeví ihned. Vyzkoušej:</p>`,
+ {w:'drift',k:'pet',title:'Denní test: SUV vodního fantomu',lead:'Vyber chování přístroje a sleduj, kdy hodnota SUV opustí toleranci ± 5 %.'},
+ `<h3>NEMA NU 2 a akreditace EARL</h3>
+  <p>Přejímací zkoušky PET se obvykle provádějí podle <b>NEMA NU 2</b>, aby bylo možné srovnávat přístroje. Norma definuje čtyři hlavní měření:</p>
+  <ul>
+  <li><b>Prostorové rozlišení</b>: bodový zdroj Na-22 v několika vzdálenostech od středu, rekonstrukce prostou filtrovanou zpětnou projekcí (FWHM a FWTM).</li>
+  <li><b>Citlivost</b>: čárový zdroj F-18 v hliníkových pouzdrech, výsledek v cps/kBq.</li>
+  <li><b>Rozptyl, ztráty počtů a náhodné (NECR)</b>: čárový zdroj F-18 v polyethylenovém válci o průměru 20 cm a délce 70 cm při měnící se aktivitě. Výsledkem je podíl rozptylu a vrchol křivky NECR (téma Lokalizace).</li>
+  <li><b>Kvalita obrazu</b>: NEMA IEC „body“ fantom s horkými koulemi 10 až 37 mm a poměrem aktivit koule : pozadí 4 : 1, hodnotí se koeficient zotavení kontrastu, variabilita pozadí a reziduum v plicích.</li>
+  </ul>
+  <p>Jako příklad uvádí studie digitálního PET/CT uMI550 (NEMA NU 2-2018): rozlišení 2,9 mm ve vzdálenosti 1 cm od středu, citlivost 10,2 cps/kBq, vrchol NECR 124 kcps, podíl rozptylu 36,7 % a časové rozlišení 372 ps. To jsou hodnoty konkrétního přístroje, ne obecné.</p>
+  <p>V klinické praxi se kvantifikace PET harmonizuje akreditací <b>EANM/EARL</b>. Součástí je <b>čtvrtletní kalibrační test</b> (válec s FDG, bias SUV do ± 10 %) a <b>roční test kvality obrazu</b> (NEMA body fantom, koeficienty zotavení). V souhrnu prvních 200 akreditovaných přístrojů byla kalibrace v toleranci v 93 % případů a kvalita obrazu schválena u 63 % všech datových sad. Po nápravných opatřeních se podíl selhání snížil, a to ukazuje, že nastavení rekonstrukce výrazně ovlivňuje naměřené SUV.</p>`+PH+
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Pravidla určuje zákon 263/2016 Sb. a vyhláška 422/2016 Sb., státní dozor dělá SÚJB, provozovatel odpovídá za provedení zkoušek.</li>
+  <li>Denně se kontroluje stav detektorů (systémový test nebo fantom s FDG), čtvrtletně normalizace, křížová kalibrace a homogenita, ročně rozlišení, komplexní test a částečný objem.</li>
+  <li>Správné SUV vyžaduje křížovou kalibraci stejným aktivimetrem, kterým se měří podaná aktivita.</li>
+  <li>Cílem je zachytit <b>změnu proti referenci</b>. Při překročení tolerance se test zopakuje a při trvající vadě se volá servis.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Zkoušky PET (denní test, SUV 1,0 ± 5 %, normalizace, křížová kalibrace do 5 %, homogenita ≤ 20 %, rozlišení, Jaszczakův fantom, efekt částečného objemu): <a href="https://sujb.gov.cz/fileadmin/sujb/docs/radiacni-ochrana/lekarske_ozareni/Doporuceni_NM/pracovni_verze_pristrojova_technika.pdf" target="_blank" rel="noopener">SÚJB, Doporučení pro nukleární medicínu, přístrojová technika (pracovní verze)</a>. Právní základ, kdo zkoušky provádí, odpovědnost držitele povolení: <a href="https://sujb.gov.cz/fileadmin/sujb/docs/dokumenty/publikace/DR-RO-4-2-Rev-0-0.pdf" target="_blank" rel="noopener">SÚJB, Doporučení DR-RO-4.2 (účinnost od 1. 10. 2018)</a>. Měření NEMA NU 2-2018 a ukázkové hodnoty: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7316913/" target="_blank" rel="noopener">Performance characteristics of the digital uMI550 PET/CT system according to NEMA NU2-2018 (PMC7316913)</a>. Akreditace EARL, kalibrační a IQ test, výsledky: <a href="https://link.springer.com/article/10.1007/s00259-017-3853-7" target="_blank" rel="noopener">Kaalep et al., EANM/EARL FDG-PET/CT accreditation, Eur J Nucl Med Mol Imaging 2018</a>. Výpadek bloku při denní kontrole a vliv na SUV: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8320834" target="_blank" rel="noopener">Tayal et al., Indian J Nucl Med 2021 (PMC8320834)</a>. Doporučení SÚJB je označeno jako pracovní verze a vyhláška č. 422/2016 Sb. nebyla v plném znění ověřena. Simulace v grafech jsou ilustrační.`,
+ quiz:[
+  {q:'Proč musí být křížová kalibrace PET provedena stejným aktivimetrem, kterým se měří podaná aktivita?',o:['Aby se zvýšila citlivost','Aby se SUV vztahovalo ke správně změřené podané aktivitě, jinak je kvantifikace chybná','Aby se snížil šum','Protože aktivimetr řídí rekonstrukci'],a:1,w:'Kalibrace převádí počty na kBq/ml a SUV se počítá z podané aktivity. Rozdílné přístroje by zavedly systematickou chybu.'},
+  {q:'Jakou hodnotu má mít SUV homogenního vodního fantomu s FDG v denním testu podle doporučení SÚJB?',o:['0,1','1,0 ± 5 %','5,0','10 ± 20 %'],a:1,w:'Doporučení uvádí SUV v oblasti zájmu 1,0 ± 5 %.'},
+  {q:'Jak často se podle doporučení SÚJB typicky provádí křížová kalibrace PET?',o:['Každý den','Podle výrobce, obvykle čtvrtletně, a po zásahu, který ovlivní účinnost detekce','Jednou za 10 let','Nikdy'],a:1,w:'Křížová kalibrace se dělá podle výrobce a po každé změně, která může ovlivnit účinnost detekce nebo aktivity.'},
+  {q:'Co udělá vadný detektorový blok v PET?',o:['Vyřadí všechny koincidence, na nichž se podílí','Zvýší citlivost celého prstence','Prodlouží poločas','Nic'],a:0,w:'Koincidence se tvoří mezi bloky. Vadný blok vyřadí celý řádek a sloupec matice párů.'},
+  {q:'Co měří NEMA NU 2 při „rozptylu, ztrátách počtů a náhodných“?',o:['Rozptyl, NECR a přesnost korekcí mrtvé doby a náhodných na válcovém fantomu s čárovým zdrojem','Pouze cenu','Pouze rozlišení','Pouze šum CT'],a:0,w:'Používá se čárový zdroj F-18 v polyethylenovém válci 20 × 70 cm při proměnné aktivitě.'},
+  {q:'K čemu slouží NEMA IEC „body“ fantom v akreditaci EARL?',o:['Ke kalibraci CT','K ověření koeficientů zotavení (kvantifikace malých ložisek) pomocí šesti koulí 10 až 37 mm','K měření dávky','K testu lůžka'],a:1,w:'Roční test kvality obrazu používá body fantom s koulemi a poměrem 10 : 1, hodnotí se koeficienty zotavení.'},
+  {q:'Kdo odpovídá za provedení zkoušek provozní stálosti?',o:['Držitel povolení (nemocnice), i když je zadá externí firmě','Pouze SÚJB','Pouze výrobce','Pacient'],a:0,w:'ZPS si určuje držitel povolení a při smluvním zajištění zůstává za ně plně odpovědný.'}
+ ]
+};
+GLOSS.spect.push(
+ ['PZ, ZDS, ZPS','Zkoušky přejímací, dlouhodobé stability a provozní stálosti zdrojů ionizujícího záření.'],
+ ['PZRO','Program zajištění radiační ochrany. Dokument, který popisuje, kdo, jak a jak často zkoušky provádí.'],
+ ['SÚJB','Státní úřad pro jadernou bezpečnost, orgán státního dozoru nad využíváním ionizujícího záření.'],
+ ['Fantom','Objekt se známým rozložením aktivity (nebo útlumu) pro měření parametrů přístroje.'],
+ ['Uniformita','Rovnoměrnost odezvy kamery na rovnoměrné ozáření.'],
+ ['Střed rotace','Osa, kolem které se detektor otáčí. Rekonstrukce předpokládá, že prochází středem obrazu.']
+);
+GLOSS.pet.push(
+ ['PZ, ZDS, ZPS','Zkoušky přejímací, dlouhodobé stability a provozní stálosti zdrojů ionizujícího záření.'],
+ ['PZRO','Program zajištění radiační ochrany. Dokument, který popisuje, kdo, jak a jak často zkoušky provádí.'],
+ ['SÚJB','Státní úřad pro jadernou bezpečnost, orgán státního dozoru nad využíváním ionizujícího záření.'],
+ ['NEMA NU 2','Norma pro měření parametrů PET (rozlišení, citlivost, NECR, kvalita obrazu).'],
+ ['EARL','Akreditační program EANM pro harmonizaci kvantifikace v PET (kalibrace, koeficienty zotavení).'],
+ ['Křížová kalibrace','Přiřazení počtů koincidencí ke koncentraci aktivity pomocí fantomu změřeného aktivimetrem.'],
+ ['Fantom','Objekt se známým rozložením aktivity (nebo útlumu) pro měření parametrů přístroje.']
+);
+})();
+
+(function(){
+var PROC='<h3>Jak se přístroje nakupují v ČR</h3>'+
+ '<ol>'+
+ '<li><b>Potřeba a stanovisko ministerstva.</b> Nemocnice zjistí, že potřebuje nový přístroj nebo obnovu. Pro přístroje hrazené z veřejného zdravotního pojištění posuzuje, zda je nákup účelný, <b>přístrojová komise Ministerstva zdravotnictví</b>. Její stanovisko je často podmínkou financování (téma Provoz a ekonomika).</li>'+
+ '<li><b>Plán financování</b>: vlastní prostředky, dotace nebo spoluúčast MZČR. Dotace přidávají k pravidlům zákona další pravidla pro příjemce, jejichž porušení může vést k pokutě nebo ke krácení dotace.</li>'+
+ '<li><b>Zadávací řízení podle zákona č. 134/2016 Sb. (ZZVZ).</b> Nemocnice, které jsou veřejnými zadavateli, nemohou přístroj koupit libovolně. Postup se určuje podle <b>předpokládané hodnoty</b>. Zakázky malého rozsahu (od 16. 7. 2023 do 3 mil. Kč bez DPH u dodávek a služeb) mají mírnější pravidla, PET/CT i SPECT/CT se do nich nevejdou (ceny v tématu Provoz a ekonomika), a proto se zadávají ve formalizovaném řízení, například jako <b>otevřené řízení</b> přes elektronický nástroj.</li>'+
+ '<li><b>Zadávací dokumentace</b> obsahuje <b>technickou specifikaci</b> (minimální požadavky), hodnotící kritéria, požadavky na kvalifikaci dodavatele, servisní a záruční podmínky a návrh smlouvy.</li>'+
+ '<li><b>Hodnocení nabídek, výběr dodavatele, smlouva.</b> Dodavatel přístroj dodá, nainstaluje, provede přejímací zkoušky (téma Stabilita a kontrola kvality) a zaškolí obsluhu.</li>'+
+ '</ol>'+
+ '<p><b>Pravidla pro technickou specifikaci.</b> Zadávací podmínky nesmí určitým dodavatelům bezdůvodně přímo ani nepřímo zaručovat výhodu (§ 36 odst. 1 ZZVZ). Nelze opisovat specifikaci jednoho konkrétního přístroje, pokud existují srovnatelná řešení, a požadavek, který splní jen jeden výrobce, musí zadavatel umět odůvodnit potřebou léčby. U zdravotnických prostředků se podle ÚOHS zásada přiměřenosti posuzuje v některých ohledech mírněji, protože jde o zdraví a život. Zadavatel může před zakázkou provést předběžné tržní konzultace (§ 33 ZZVZ).</p>'+
+ '<p><b>Hodnotící kritéria.</b> Nejnižší cena nemusí být jediným ani nejvhodnějším kritériem při nákupu zdravotnické techniky. V jedné české zakázce (PET/MRI/CT pro laboratorní zvířata, Univerzita Palackého) tvořila cena 65 % a technické parametry 35 %, přičemž se bodovaly například axiální zorné pole PET nebo rozlišení CT. Součástí nákupu mají být i <b>podmínky servisu</b>, aby zadavatel nebyl závislý na drahém servisu jednoho dodavatele.</p>';
+var OTHER='<h3>Co ještě rozhoduje</h3>'+
+ '<ul>'+
+ '<li><b>Servis a záruka</b>: délka záruky, reakční doba technika a doba opravy, bezplatný servis v záruce včetně aktualizací softwaru, dostupnost dílů. Příklad z jiné české zakázky: reakce technika do 10 pracovních dnů, oprava do 15 pracovních dnů.</li>'+
+ '<li><b>Prostory a infrastruktura</b>: podle IAEA váží moderní hybridní přístroj 2 500 až 3 000 kg, spotřebuje při špičce až 95 kVA a doporučuje se záložní zdroj. Plány místnosti, klimatizace a stínění se řeší už při nákupu.</li>'+
+ '<li><b>Školení a vybavení pro kontrolu kvality</b>: v zadáních se požaduje kompletní sada fantomů a zaškolení obsluhy.</li>'+
+ '<li><b>Software</b>: počet licencí a aplikací (onkologie, neurologie, kardiologie), serverové úložiště, kompatibilita s PACS.</li>'+
+ '</ul>';
+CONTENT.spect[7]={
+ blocks:[
+ PROC,
+ `<h3>Rozhodující technické parametry u SPECT/CT</h3>
+  <p>Následující parametry jsou z technické specifikace jedné české zakázky (hybridní gamakamera SPECT/CT, Slezská nemocnice v Opavě, „Přístroje 2022 – II.“). Ukazují, na co se při nákupu zaměřuje a proč:</p>
+  <div class="tbl"><table><thead><tr><th>Parametr</th><th>Minimum v zadání</th><th>Proč rozhoduje</th></tr></thead><tbody>
+  <tr><td>Zorné pole krystalu NaI(Tl)</td><td>≥ 53 × 38,5 cm</td><td>velikost zobrazené oblasti v jednom snímku</td></tr>
+  <tr><td>Rozsah energií</td><td>≥ 60 až 511 keV</td><td>které radionuklidy jde zobrazit (téma Zdroj signálu)</td></tr>
+  <tr><td>Vnitřní energetické rozlišení (Tc-99m)</td><td>≤ 9,9 %</td><td>potlačení rozptylu a šíře okna (téma Lokalizace)</td></tr>
+  <tr><td>Vnitřní prostorové rozlišení (FWHM)</td><td>≤ 3,9 mm (FWTM ≤ 7,6 mm v CFOV)</td><td>přesnost určení polohy fotonu v krystalu (téma Detekce)</td></tr>
+  <tr><td>Systémové rozlišení s kolimátorem LEHR</td><td>≤ 7,5 mm</td><td>rozlišení obrazu při reálném vyšetření</td></tr>
+  <tr><td>Homogenita, linearita</td><td>diferenciální homogenita ≤ 2,7 % (UFOV), linearita 0,2 mm</td><td>artefakty a stabilita (téma Stabilita)</td></tr>
+  <tr><td>Gantry a lůžko</td><td>průměr ≥ 700 mm, nosnost lůžka ≥ 220 kg</td><td>pacienti různé velikosti a hmotnosti</td></tr>
+  <tr><td>CT část</td><td>≥ 16 fyzických řad, ≥ 32 řezů na otáčku, generátor ≥ 32 kW, 80 až 130 kV</td><td>korekce útlumu a anatomická lokalizace (téma Softwarový dopočet)</td></tr>
+  <tr><td>Kolimátory</td><td>dvě sady, alespoň jeden pár LEHR</td><td>kompromis rozlišení a citlivosti</td></tr>
+  <tr><td>Zálohování, fantomy</td><td>UPS ≥ 10 min, kompletní sada pro kontrolu kvality</td><td>provoz a kontrola kvality</td></tr>
+  </tbody></table></div>
+  <p>Typická gamakamera podle IAEA má krystal NaI(Tl) asi 40 × 50 cm o tloušťce 9,5 mm (volitelně 12,7 až 25,4 mm) a 30 až 90 fotonásobičů. Tloušťka krystalu je kompromis mezi zachycením fotonů a rozlišením (téma Detekce):</p>`,
+ {w:'stop',k:'spect',title:'Tloušťka krystalu a zachycení fotonů',lead:'Posouvej tloušťku krystalu a sleduj podíl zastavených fotonů při 140 keV.'},
+ `<p>Další rozhodnutí je výběr kolimátorů. Ovlivňuje celkové rozlišení i dobu vyšetření:</p>`,
+ {w:'buycol',title:'Kolimátor: rozlišení a doba vyšetření',lead:'Posouvej vzdálenost zdroje a porovnej tři typy kolimátorů.'},
+ OTHER+
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Nákup má pevný postup: stanovisko komise MZČR, financování, zadávací řízení podle ZZVZ, instalace, přejímací zkoušky.</li>
+  <li>Technická specifikace stanoví <b>minimální parametry</b> (zorné pole, energetické a prostorové rozlišení, kolimátory, CT) a nesmí opisovat jediný přístroj.</li>
+  <li>Nejnižší cena nemusí být jediným kritériem. Důležité jsou servis, záruka, infrastruktura a školení.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Postup nákupu a pravidla zadávání ve zdravotnictví (přístrojová komise, formalizované postupy, limit zakázky malého rozsahu 3 mil. Kč, nejnižší cena není jediné kritérium, servis, dotace): <a href="https://www.arws.cz/novinky-v-arrows/verejne-zakazky-ve-zdravotnictvi" target="_blank" rel="noopener">ARROWS: Veřejné zakázky ve zdravotnictví</a>. Zákaz bezdůvodné výhody, přiměřenost technických požadavků a ÚOHS u zdravotnických prostředků: <a href="https://www.epravo.cz/top/clanky/vymezeni-zadavacich-podminek-na-verejnou-zakazku-voblasti-zdravotnictvi-119910.html" target="_blank" rel="noopener">epravo.cz: Vymezení zadávacích podmínek v oblasti zdravotnictví</a>. Limit zakázky malého rozsahu (§ 27 ZZVZ): <a href="https://www.dauc.cz/predpisy/1369/134-2016-sb" target="_blank" rel="noopener">zákon č. 134/2016 Sb.</a>. Technické parametry SPECT/CT (příklad zakázky): <a href="https://msk.ezak.cz/document_audit_159550/priloha-7_minimalni-technicke-podminky_dodavka-pristroje-docx" target="_blank" rel="noopener">Slezská nemocnice v Opavě, Přístroje 2022 – II., minimální technické podmínky</a>. Hodnocení nabídek (cena 65 % : technika 35 %) a servisní lhůty: <a href="https://zakazky.upol.cz/document_audit_88294/lf_pet-mri-ct_zd_final-pdf" target="_blank" rel="noopener">Univerzita Palackého, zadávací dokumentace PET/MRI/CT</a> (přístroj pro laboratorní zvířata). Krystal 9,5 mm, počet fotonásobičů, hmotnost kolimátorů, hmotnost a příkon přístrojů: <a href="https://www-pub.iaea.org/MTCD/Publications/PDF/P1861_web.pdf" target="_blank" rel="noopener">IAEA Human Health Series č. 37, Nuclear Medicine Resources Manual (2020)</a>. Nadlimitní limity, § 114 a § 116 ZZVZ (hodnotící kritéria) a znění § 33, § 36 jsem v plném znění neověřil. Model kolimátoru podle SOCR (téma Lokalizace) je ilustrační.`,
+ quiz:[
+  {q:'Který orgán v ČR posuzuje, zda je nákup nákladného přístroje účelný, a často je jeho stanovisko podmínkou financování?',o:['Přístrojová komise Ministerstva zdravotnictví','SÚJB','Česká obchodní inspekce','Ministerstvo financí'],a:0,w:'Komise posuzuje účelnost nákupu přístrojů hrazených z veřejného zdravotního pojištění.'},
+  {q:'Proč se nákup PET/CT a SPECT/CT nemůže uskutečnit jako zakázka malého rozsahu?',o:['Zákon to zakazuje u zdravotnictví','Hodnota přístrojů výrazně přesahuje limit 3 mil. Kč bez DPH pro dodávky, a proto se zadává formalizovaným řízením','Přístroje nejsou zboží','Nelze je koupit na splátky'],a:1,w:'Limit pro dodávky je 3 mil. Kč bez DPH, ceny SPECT/CT jsou desítky milionů Kč.'},
+  {q:'Co smí a nesmí obsahovat technická specifikace?',o:['Musí opsat parametry jednoho konkrétního přístroje','Nesmí bezdůvodně zvýhodnit konkrétního dodavatele a nelze opisovat specifikaci jednoho přístroje, pokud existují srovnatelná řešení','Nesmí obsahovat žádná čísla','Smí obsahovat jen jméno výrobce'],a:1,w:'§ 36 odst. 1 ZZVZ zakazuje bezdůvodné zvýhodnění, požadavky musí být přiměřené.'},
+  {q:'Proč je u SPECT/CT důležité energetické rozlišení detektoru (v zakázce ≤ 9,9 %)?',o:['Určuje cenu CT','Užší fotopík umožní užší okno a lepší potlačení rozptylu','Zvyšuje počet fotonásobičů','Zlepšuje lůžko'],a:1,w:'Energetické rozlišení určuje šířku fotopíku a tím potlačení rozptýlených fotonů.'},
+  {q:'Proč se kromě rozlišení hodnotí i citlivost kolimátoru?',o:['Citlivost určuje, za jak dlouho se nasbírá dost impulsů, a rozlišení a citlivost se vzájemně ovlivňují','Citlivost určuje barvu obrazu','Citlivost určuje cenu fantomu','Citlivost není důležitá'],a:0,w:'Kolimátor s vyšším rozlišením propustí méně fotonů, a vyšetření proto trvá déle.'},
+  {q:'Který údaj o servisu je součástí nákupu podle ARROWS?',o:['Servis se řeší až po nákupu','Podmínky servisu mají být součástí nákupu, aby zadavatel nebyl závislý na drahém servisu jednoho dodavatele','Servis je vždy zdarma','Servis určuje SÚJB'],a:1,w:'Servisní podmínky se sjednávají už v zadání nebo smlouvě.'},
+  {q:'Kolik váží moderní hybridní přístroj podle IAEA a co to znamená pro nákup?',o:['Asi 50 kg, žádné nároky','Asi 2 500 až 3 000 kg, a proto se při nákupu řeší nosnost podlahy a příkon (až 95 kVA)','Asi 100 g','Váha není důležitá'],a:1,w:'Hmotnost a příkon ovlivňují stavební úpravy místnosti, které se řeší už při nákupu.'}
+ ]
+};
+CONTENT.pet[7]={
+ blocks:[
+ PROC,
+ `<h3>Rozhodující technické parametry u PET/CT</h3>
+  <p>Následující parametry jsou z technické specifikace zakázky „PET/CT II“ zveřejněné na profilu zadavatele FN Brno (zadavatel není v příloze jmenován). Ukazují, na co se při nákupu zaměřuje a proč:</p>
+  <div class="tbl"><table><thead><tr><th>Parametr</th><th>Minimum v zadání</th><th>Proč rozhoduje</th></tr></thead><tbody>
+  <tr><td>Scintilační krystal</td><td>na bázi lutecia (LSO, LYSO, LBS)</td><td>rychlý dosvit a vysoký světelný výtěžek, nutné pro TOF (téma Detekce)</td></tr>
+  <tr><td>Fotodetektor</td><td>polovodičový, fotonásobiče nepřipuštěny</td><td>SiPM mají lepší časování a umožňují číst malé krystaly po jednom</td></tr>
+  <tr><td>Citlivost (NEMA)</td><td>≥ 16 cps/kBq</td><td>doba vyšetření a podaná aktivita</td></tr>
+  <tr><td>Vrchol NECR (NEMA)</td><td>≥ 280 kcps</td><td>kvalita dat při vyšší aktivitě (téma Lokalizace)</td></tr>
+  <tr><td>Koincidenční okno</td><td>≤ 5,25 ns</td><td>počet náhodných koincidencí</td></tr>
+  <tr><td>Transaxiální a axiální FOV</td><td>≥ 700 mm a ≥ 250 mm</td><td>velikost pacienta a počet pozic lůžka</td></tr>
+  <tr><td>Rekonstrukce</td><td>matice ≥ 320 × 320, PSF a TOF</td><td>kvalita obrazu (téma Softwarový dopočet)</td></tr>
+  <tr><td>CT část</td><td>≥ 64 fyzických řad, ≥ 128 řezů na otáčku, otáčka ≤ 0,35 s, anoda ≥ 7 MHU</td><td>anatomie a mapa útlumu, rychlost vyšetření</td></tr>
+  <tr><td>Lůžko a délka akvizice</td><td>nosnost ≥ 220 kg, délka akvizice bez repozice ≥ 1 950 mm</td><td>pacienti různé velikosti, celotělové vyšetření</td></tr>
+  <tr><td>Fantomy</td><td>NEMA/IEC body fantom, Hoffmanův mozkový fantom (EARL)</td><td>kontrola kvality a akreditace (téma Stabilita)</td></tr>
+  <tr><td>Software</td><td>≥ 64 GB RAM, ≥ 10 uživatelských licencí (onkologie 10, neurologie 5, plicní noduly 5, kardiologie 2)</td><td>vyhodnocení a archivace</td></tr>
+  </tbody></table></div>
+  <p>Dvě nejdůležitější vlastnosti, <b>citlivost</b> a <b>axiální zorné pole</b>, spolu určují, jak dlouho vyšetření trvá nebo kolik aktivity se musí podat. Vyzkoušej:</p>`,
+ {w:'acq',title:'Citlivost, zorné pole a doba vyšetření',lead:'Posouvej citlivost a axiální zorné pole a sleduj počet pozic lůžka a dobu vyšetření.'},
+ OTHER+
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Nákup má pevný postup: stanovisko komise MZČR, financování, zadávací řízení podle ZZVZ, instalace, přejímací zkoušky.</li>
+  <li>Technická specifikace stanoví <b>minimální parametry</b> (krystal, fotodetektor, citlivost, NECR, koincidenční okno, FOV, TOF, CT) a nesmí opisovat jediný přístroj.</li>
+  <li>Nejnižší cena nemusí být jediným kritériem. Důležité jsou servis, záruka, infrastruktura a školení.</li>
+  <li>NEMA NU 2 (téma Stabilita) dává společný způsob, kterým lze přístroje od různých výrobců srovnat.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ src:`Postup nákupu a pravidla zadávání ve zdravotnictví (přístrojová komise, formalizované postupy, limit zakázky malého rozsahu 3 mil. Kč, nejnižší cena není jediné kritérium, servis, dotace): <a href="https://www.arws.cz/novinky-v-arrows/verejne-zakazky-ve-zdravotnictvi" target="_blank" rel="noopener">ARROWS: Veřejné zakázky ve zdravotnictví</a>. Zákaz bezdůvodné výhody, přiměřenost technických požadavků a ÚOHS u zdravotnických prostředků: <a href="https://www.epravo.cz/top/clanky/vymezeni-zadavacich-podminek-na-verejnou-zakazku-voblasti-zdravotnictvi-119910.html" target="_blank" rel="noopener">epravo.cz: Vymezení zadávacích podmínek v oblasti zdravotnictví</a>. Limit zakázky malého rozsahu (§ 27 ZZVZ): <a href="https://www.dauc.cz/predpisy/1369/134-2016-sb" target="_blank" rel="noopener">zákon č. 134/2016 Sb.</a>. Technické parametry PET/CT (příklad zakázky): <a href="https://ezak.fnbrno.cz/document_48764/7def6d45391375fc1c1720b507f0f183-zd_priloha-c-1_technicka-specifikace-pdf" target="_blank" rel="noopener">Technická specifikace PET/CT II na profilu FN Brno</a>. Hodnocení nabídek (cena 65 % : technika 35 %) a servisní lhůty: <a href="https://zakazky.upol.cz/document_audit_88294/lf_pet-mri-ct_zd_final-pdf" target="_blank" rel="noopener">Univerzita Palackého, zadávací dokumentace PET/MRI/CT</a> (přístroj pro laboratorní zvířata, ne klinický). Hmotnost a příkon přístrojů: <a href="https://www-pub.iaea.org/MTCD/Publications/PDF/P1861_web.pdf" target="_blank" rel="noopener">IAEA Human Health Series č. 37, Nuclear Medicine Resources Manual (2020)</a>. Nadlimitní limity, § 114 a § 116 ZZVZ (hodnotící kritéria) a znění § 33, § 36 jsem v plném znění neověřil. Doba v pozici v modelu (2 min) a délka těla 100 cm jsou zvolené pro ilustraci.`,
+ quiz:[
+  {q:'Který krystal a fotodetektor požaduje zakázka PET/CT II v příkladu?',o:['NaI(Tl) a fotonásobiče','Krystal na bázi lutecia (LSO, LYSO, LBS) a polovodičový fotodetektor, fotonásobiče nepřipuštěny','BGO a fotonásobiče','Libovolné'],a:1,w:'Lutecium dává rychlý scintilátor pro TOF, polovodičový fotodetektor (SiPM) lepší časování.'},
+  {q:'Co udává citlivost podle NEMA (např. ≥ 16 cps/kBq)?',o:['Počet detekovaných koincidencí za sekundu na 1 kBq aktivity ve fantomu','Cenu přístroje','Rozlišení v mm','Počet pozic lůžka'],a:0,w:'Citlivost je počet pravých koincidencí za sekundu na jednotku aktivity. Vyšší citlivost zkracuje vyšetření nebo snižuje podanou aktivitu.'},
+  {q:'Proč se při nákupu zajímáme o vrchol NECR (≥ 280 kcps)?',o:['Určuje barvu displeje','Říká, jaká je kvalita dat při vyšších aktivitách, kdy rostou rozptyl a náhodné','Určuje hmotnost přístroje','Určuje cenu radiofarmaka'],a:1,w:'NECR zahrnuje rozptyl a náhodné koincidence a ukazuje použitelný výkon přístroje při vyšší aktivitě.'},
+  {q:'Proč je při stejné citlivosti výhodné delší axiální zorné pole?',o:['Zvyšuje energii fotonů','Pokryje větší část těla v jedné pozici, takže je potřeba méně pozic lůžka','Snižuje cenu přístroje','Zvyšuje dosvit'],a:1,w:'Počet pozic lůžka je dán délkou těla a axiálním FOV, takže delší FOV zkracuje vyšetření.'},
+  {q:'Který limit platí pro zakázky malého rozsahu na dodávky od 16. 7. 2023?',o:['3 mil. Kč bez DPH','300 mil. Kč','30 tis. Kč','Žádný limit'],a:0,w:'Limit pro dodávky a služby je 3 mil. Kč bez DPH, PET/CT a SPECT/CT se do něj nevejdou.'},
+  {q:'Co zahrnuje zadávací dokumentace?',o:['Pouze cenu','Technickou specifikaci, hodnotící kritéria, požadavky na kvalifikaci, servisní a záruční podmínky a návrh smlouvy','Pouze fotografie přístroje','Pouze jméno výrobce'],a:1,w:'Dokumentace určuje, co zadavatel požaduje a podle čeho vybere dodavatele.'},
+  {q:'Proč nelze v zadání opsat parametry jednoho konkrétního přístroje?',o:['Zákon to dovoluje bez omezení','Zadávací podmínky nesmí bezdůvodně zvýhodnit konkrétního dodavatele (§ 36 odst. 1 ZZVZ)','Protože parametry jsou tajné','Protože výrobci nesouhlasí'],a:1,w:'Specifikace opsaná z jednoho přístroje by omezovala hospodářskou soutěž, pokud existují srovnatelná řešení.'}
+ ]
+};
+GLOSS.spect.push(
+ ['ZZVZ','Zákon č. 134/2016 Sb., o zadávání veřejných zakázek.'],
+ ['Technická specifikace','Část zadávací dokumentace s minimálními požadovanými parametry přístroje.'],
+ ['Přístrojová komise','Komise Ministerstva zdravotnictví, která posuzuje účelnost nákupu nákladných přístrojů.'],
+ ['LEHR','Kolimátor pro nízké energie s vysokým rozlišením (low energy high resolution).']
+);
+GLOSS.pet.push(
+ ['ZZVZ','Zákon č. 134/2016 Sb., o zadávání veřejných zakázek.'],
+ ['Technická specifikace','Část zadávací dokumentace s minimálními požadovanými parametry přístroje.'],
+ ['Přístrojová komise','Komise Ministerstva zdravotnictví, která posuzuje účelnost nákupu nákladných přístrojů.'],
+ ['Axiální FOV','Délka zorného pole PET ve směru osy lůžka. Určuje, kolik těla se zobrazí v jedné pozici.']
+);
+})();
+
+(function(){
+var A=function(u,t){return '<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>'};
+var SLOMKA=A('https://jnm.snmjournals.org/content/60/9/1194','Slomka a kol., Solid-State Detector SPECT Myocardial Perfusion Imaging, J Nucl Med 2019;60(9):1194');
+var MATS=A('https://www.jstage.jst.go.jp/article/anc/10/1/10_24-00011/_html/-char/en','Matsunari, New Generation SPECT Cameras Based on Cadmium-Zinc Telluride Technology, Annals of Nuclear Cardiology 2024;10(1):59–63');
+var SURTI=A('https://pmc.ncbi.nlm.nih.gov/articles/PMC7749844','Surti &amp; Karp, Update on latest advances in Time-Of-Flight PET, Physica Medica 2020;80:251–258');
+var DWC=A('https://pmc.ncbi.nlm.nih.gov/articles/PMC7680401','Daube-Witherspoon &amp; Cherry, Scanner design considerations for long axial field-of-view PET systems, PET Clinics 2021;16(1):25–39');
+var SCOPE='<p>Téma se týká jen <b>hardwaru</b>: detektorů, uspořádání a jejich parametrů. Zpracování dat (rekonstrukce, korekce) je v tématu SW dopočet.</p>';
+CONTENT.spect[8]={
+ blocks:[
+ SCOPE+
+ `<h3>Vývoj gamakamer</h3>
+  <p>Klasická gamakamera (Angerova kamera) má krystal NaI(Tl) o tloušťce asi 9,5 mm a desítky fotonásobičů (téma Detekce). Poloha fotonu se určuje z rozdělení světla mezi fotonásobiče. Přístroje se běžně kombinují s CT jako SPECT/CT.</p>
+  <p>Novější generace nahrazuje krystal a fotonásobiče <b>polovodičovým detektorem z CZT</b> (kadmium-zinek-tellurid), ve kterém foton při <b>přímé konverzi</b> vytvoří elektrický náboj bez mezistupně světla (téma Detekce). Přibývá také uspořádání detektorů. První CZT systémy byly dedikované kardiologické (D-SPECT, Discovery NM 530c). Novější univerzální přístroje (NM/CT 870 CZT, Veriton-CT, StarGuide) jsou určené pro celé tělo, StarGuide má prstenec 12 detektorů.</p>`,
+ `<h3>Co se mění na detektoru</h3>
+  <div class="tbl"><table><thead><tr><th>Parametr</th><th>NaI(Tl) s fotonásobiči</th><th>CZT</th></tr></thead><tbody>
+  <tr><td>Energetické rozlišení (FWHM, 140 keV)</td><td>8 až 10 %</td><td>5 až 6 %</td></tr>
+  <tr><td>Tloušťka detektoru</td><td>9,5 mm</td><td>asi 5 mm</td></tr>
+  <tr><td>Hustota materiálu</td><td>3,7 g/cm³</td><td>5,8 g/cm³</td></tr>
+  <tr><td>Rozptýlené fotony v obraze</td><td>výchozí stav</td><td>asi o 30 % méně</td></tr>
+  <tr><td>Citlivost</td><td>výchozí stav</td><td>5× až 8× vyšší (kardiologické systémy)</td></tr>
+  <tr><td>Prostorové rozlišení</td><td>výchozí stav</td><td>až 2× lepší</td></tr>
+  <tr><td>Doba vyšetření (perfuze myokardu)</td><td>asi 15 min</td><td>2 až 3 min</td></tr>
+  </tbody></table></div>
+  <p>Hodnoty citlivosti, rozlišení a doby vyšetření platí pro dedikované kardiologické CZT systémy v porovnání s dvouhlavou gamakamerou a jsou ze souhrnné práce o polovodičové SPECT perfuzi. Univerzální CZT přístroje se v nich liší. U všech parametrů je výsledek závislý na konkrétním přístroji a kolimátoru.</p>`,
+ `<h3>Proč CZT zlepšuje energetické rozlišení</h3>
+  <p>Užší fotopík znamená, že lze použít užší energetické okno a rozptýlené fotony, které ztratily část energie, se z obrazu lépe odstraní (téma Lokalizace). Vyzkoušej, jak se mění okno a podíl rozptylu v něm:</p>`,
+ {w:'czt',title:'Energetické rozlišení a okno',lead:'Přepni typ detektoru nebo posouvej rozlišení a sleduj šířku okna a podíl rozptylu.'},
+ `<h3>Proč to zkracuje vyšetření</h3>
+  <p>CZT systémy mají podle zdrojů vyšší citlivost, což se přisuzuje konstrukci detektorů a jejich uspořádání. Při stejné době se nasbírá víc impulsů, nebo se stejný počet nasbírá za kratší čas, případně při nižší podané aktivitě. Která z možností se využije, určuje pracoviště. Nevýhodou nových přístrojů je vyšší cena a omezení, která zdroje u jednotlivých systémů uvádějí (nejsou zde rozepsána).</p>
+  <h3>Co se při nákupu mění</h3>
+  <p>Technické specifikace (téma Nákup) se u CZT přístrojů zaměřují na jiné parametry: energetické rozlišení 5 až 6 % místo hranice kolem 10 %, citlivost a zorné pole detektorů místo velikosti krystalu NaI(Tl), a způsob uspořádání detektorů.</p>
+  <h3>Co z toho plyne</h3>
+  <ul>
+  <li>Nová generace SPECT mění <b>detektor</b>: CZT s přímou konverzí místo NaI(Tl) s fotonásobiči.</li>
+  <li>Hlavní přínosy jsou lepší energetické rozlišení (5 až 6 % proti 8 až 10 %), vyšší citlivost a kratší doba vyšetření.</li>
+  <li>Konkrétní zlepšení závisí na přístroji. Čísla v tabulce jsou z publikovaných přehledů pro kardiologické systémy.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ quiz:[
+  {q:'Co se u nové generace SPECT hlavně změnilo?',o:['Krystal NaI(Tl) s fotonásobiči nahradil polovodičový detektor CZT s přímou konverzí','Pacient se vyšetřuje bez radiofarmaka','Fotony se detekují pomocí rentgenového filmu','Kolimátor se už nepoužívá nikde'],a:0,w:'CZT převádí foton přímo na elektrický náboj, bez světelného mezistupně.'},
+  {q:'Jaké je energetické rozlišení Angerova detektoru a CZT podle uvedených zdrojů?',o:['8 až 10 % a 5 až 6 %','2 % a 20 %','50 % a 5 %','Obě 10 %'],a:0,w:'Matsunari 2024 uvádí 8 až 10 % u Angerových detektorů a 5 až 6 % u CZT.'},
+  {q:'Proč lepší energetické rozlišení pomáhá obrazu?',o:['Užší fotopík umožní užší okno a méně rozptýlených fotonů','Zvyšuje energii záření','Zvětšuje krystal','Zrychluje rozpad radionuklidu'],a:0,w:'Rozptýlené fotony mají nižší energii. Užší okno jich víc odřízne.'},
+  {q:'Který údaj o CZT vůči NaI(Tl) je správný podle Slomka 2019?',o:['CZT je tenčí (asi 5 mm) a hustší (5,8 g/cm³), NaI(Tl) má 9,5 mm a 3,7 g/cm³','CZT je tlustší než NaI(Tl)','CZT má menší hustotu než NaI(Tl)','Oba materiály mají stejnou hustotu'],a:0,w:'Vyšší hustota CZT umožňuje zachytit fotony v tenčí vrstvě.'},
+  {q:'O kolik zkracují CZT kardiologické systémy podle uvedených zdrojů dobu vyšetření perfuze myokardu?',o:['Z asi 15 minut na 2 až 3 minuty','Z 15 minut na 14 minut','Vůbec nezkracují','Prodlužují na hodinu'],a:0,w:'Zdroje uvádějí 2 až 3 min u CZT proti asi 15 min u konvenční kamery.'},
+  {q:'Proč se zlepšení u nových přístrojů uvádí jen přibližně a s odkazem na přístroj?',o:['Závisí na konkrétním přístroji, uspořádání a kolimátoru','Zdroje se nedají ověřit','Protože výsledek nezávisí na detektoru','Protože se vždy zhorší'],a:0,w:'Čísla platí pro kardiologické CZT systémy v porovnání s dvouhlavou kamerou. Univerzální přístroje se liší.'},
+  {q:'Čím se přístroj StarGuide liší od starších kardiologických CZT systémů?',o:['Je univerzální přístroj pro celé tělo s prstencem 12 detektorů','Má jen jeden fotonásobič','Detekuje jen pozitrony','Nepoužívá žádný detektor'],a:0,w:'Zdroj popisuje StarGuide jako 3D prstencový systém s 12 CZT detektory.'}
+ ],
+ src:`Porovnání CZT a Angerových detektorů, citlivost 5 až 8×, rozlišení až 2×, tloušťka a hustota materiálu, rozptyl o 30 % nižší, doba vyšetření 2 až 3 min proti 15 min, přehled přístrojů (D-SPECT, Discovery NM 530c, NM/CT 870 CZT, Veriton-CT, StarGuide): ${SLOMKA}. Energetické rozlišení 8 až 10 % a 5 až 6 %, velikost pixelu 2,46 mm, prstencový systém (12 proti 2 detektory), 2minutové snímání: ${MATS}. Krystal NaI(Tl) 9,5 mm a počet fotonásobičů: <a href="https://www-pub.iaea.org/MTCD/Publications/PDF/P1861_web.pdf" target="_blank" rel="noopener">IAEA Human Health Series č. 37 (2020)</a>. Model okna a rozptylu je ilustrační. Ceny CZT přístrojů a jejich omezení v tomto tématu nejsou rozepsané a je potřeba je ověřit.`
+};
+CONTENT.pet[8]={
+ blocks:[
+ SCOPE+
+ `<h3>Co se u PET mění mezi generacemi</h3>
+  <p>Tři změny hardwaru určují, čím se nové PET přístroje liší od starších:</p>
+  <ol>
+  <li><b>Scintilační krystal.</b> Do poloviny 2000. let se používal BGO, dnes je standardem <b>LSO nebo LYSO</b> (lutecium). Mají vysoký světelný výtěžek (31 až 34 fotonů na keV), krátkou dobu dosvitu (36 až 43 ns) a lineární útlumový koeficient pro 511 keV 0,78 až 0,88 cm⁻¹. Krátký dosvit je podmínkou dobrého měření času (TOF).</li>
+  <li><b>Fotodetektor.</b> Fotonásobiče (PMT) nahrazují <b>křemíkové fotonásobiče (SiPM)</b>. Účinnost detekce fotonů (PDE) je u PMT asi 10 až 15 %, u analogových SiPM 50 až 60 %, u digitálních SiPM asi 25 %. Digitální SiPM mají odezvu jednoho fotonu (SPTR) asi 150 ps.</li>
+  <li><b>Časové rozlišení a zorné pole.</b> První generace TOF PET měly 400 až 600 ps. Přístroje se SiPM mají 214 až 382 ps a axiální zorné pole přes 20 cm. Celotělové přístroje mají zorné pole 1 m a víc.</li>
+  </ol>`,
+ `<h3>Proč jsou parametry důležité</h3>
+  <p>Časové rozlišení určuje nejistotu polohy anihilace podél čáry odezvy: Δx = c·Δt/2 (téma Lokalizace). Citlivost určuje, kolik koincidencí se nasbírá. Delší axiální pole zachytí víc záření a snižuje počet pozic lůžka (téma Nákup). Porovnání přístrojů z publikací:</p>`,
+ {w:'petgen',title:'Porovnání PET přístrojů',lead:'Přepínej veličinu a porovnej přístroje.'},
+ `<h3>Celotělové PET</h3>
+  <p>Přístroj uEXPLORER má axiální zorné pole <b>194 cm</b>, 564 480 krystalů LYSO (modul 6 × 7 krystalů 2,76 × 2,76 × 18,1 mm, čtyři SiPM na modul), TOF 509 ps a prostorové rozlišení asi 3 mm. Citlivost pro čárový zdroj 170 cm je 147 cps/kBq, zatímco přístroje běžné délky mají podle stejného zdroje 2,4 až 8,6 cps/kBq, tedy 17× až 60× méně. Vyšší citlivost lze využít jako kratší vyšetření, nižší podanou aktivitu nebo lepší signál (u dětí a opakovaných vyšetření). Dostupné je také vyšetření celého těla v jedné pozici.</p>
+  <p>Zdroj uvádí i nevýhody: dražší krystaly (LYSO) a 5× až 10× víc komponent, vyšší hmotnost (0,5 t krystalů a víc) a velký objem dat (asi 200 GB na 10minutový záznam FDG). Delší pole proto vyžaduje vyšší cenu i výkonnější infrastrukturu.</p>
+  <p>Sleduj, jak axiální zorné pole a citlivost ovlivňují dobu vyšetření (viz téma Nákup):</p>`,
+ {w:'acq',title:'Citlivost, zorné pole a doba vyšetření',lead:'Posouvej citlivost a axiální zorné pole a sleduj počet pozic lůžka a dobu vyšetření.'},
+ `<h3>Co z toho plyne</h3>
+  <ul>
+  <li>Dnešní přístroje používají krystaly <b>LSO/LYSO</b> a fotodetektory <b>SiPM</b>, které zlepšují časové rozlišení a citlivost.</li>
+  <li>Časové rozlišení TOF kleslo z 400 až 600 ps na asi 200 až 400 ps, zorné pole vzrostlo na více než 20 cm a u celotělových přístrojů na 194 cm.</li>
+  <li>Cena a infrastruktura rostou s délkou zorného pole. Při nákupu se proto porovnávají citlivost, TOF a axiální zorné pole podle NEMA.</li>
+  </ul>`,
+ {gloss:1}
+ ],
+ quiz:[
+  {q:'Který krystal je dnes standardem v PET přístrojích a který se používal do poloviny 2000. let?',o:['LSO/LYSO dnes, BGO dříve','BGO dnes, LSO dříve','NaI(Tl) dnes, CZT dříve','Žádný krystal se nepoužívá'],a:0,w:'Podle Surti & Karp je od poloviny 2000. let standardem LSO/LYSO.'},
+  {q:'Čím se liší fotodetektory SiPM od klasických fotonásobičů?',o:['Mají vyšší účinnost detekce fotonů (50 až 60 % proti asi 10 až 15 %)','Mají nižší účinnost detekce','Nepotřebují krystal','Měří jen energii'],a:0,w:'PDE u SiPM je podle zdroje 50 až 60 %, u PMT asi 10 až 15 %.'},
+  {q:'Jaké je časové rozlišení TOF u prvních TOF PET přístrojů a u přístrojů se SiPM?',o:['400 až 600 ps a 214 až 382 ps','1 až 2 s','50 až 100 ps a 5 ns','Stejné u obou'],a:0,w:'Surti & Karp: první generace 400 až 600 ps, přístroje se SiPM 214 až 382 ps.'},
+  {q:'Jaká nejistota polohy podél LOR odpovídá časovému rozlišení 214 ps?',o:['Asi 3,2 cm (Δx = c·Δt/2)','Asi 3,2 mm','Asi 32 cm','0 cm'],a:0,w:'0,214 ns · 29,98 cm/ns / 2 = 3,2 cm.'},
+  {q:'Jaké je axiální zorné pole celotělového přístroje uEXPLORER?',o:['194 cm','26 cm','20 cm','5 cm'],a:0,w:'Daube-Witherspoon & Cherry uvádějí 194 cm.'},
+  {q:'Proč mají celotělové přístroje vyšší citlivost?',o:['Delší axiální pole zachytí víc záření z těla, citlivost pro čárový zdroj 170 cm je 147 cps/kBq','Používají silnější radiofarmakum','Nemají krystaly','Mají jen jeden detektor'],a:0,w:'Delší pole zachytí víc koincidencí. Zdroj uvádí 17× až 60× vyšší citlivost než u běžných přístrojů.'},
+  {q:'Jakou nevýhodu celotělových přístrojů uvádí zdroj?',o:['Vyšší cena (víc krystalů a komponent) a velký objem dat','Nižší citlivost','Horší prostorové rozlišení než 1 cm','Nelze s nimi vyšetřovat děti'],a:0,w:'Krystaly LYSO jsou drahé, komponent je 5× až 10× víc a záznam má stovky GB.'}
+ ],
+ src:`Vývoj krystalů (BGO, LSO/LYSO: světelný výtěžek, dosvit, útlum), fotodetektorů (PMT, SiPM, digitální SiPM: PDE, SPTR), časové rozlišení a parametry přístrojů (Vision 214 ps, 26,1 cm, 16,4 cps/kBq; Cartesion Prime; Vereos; uMI 550; Discovery MI): ${SURTI}. Celotělový uEXPLORER (194 cm, TOF 509 ps, 147 cps/kBq pro čárový zdroj 170 cm, konvenční 2,4 až 8,6 cps/kBq), PennPET Explorer, nevýhody (cena, komponenty, data): ${DWC}. Citlivost celotělových přístrojů je měřena jinak než citlivost podle NEMA u běžných přístrojů, proto se v grafu nesrovnává. Δx = c·Δt/2 je dopočet. Údaje o dalších celotělových přístrojích (např. Biograph Vision Quadra) tu nejsou, protože jsem je nezískal z ověřeného zdroje.`
+};
+GLOSS.spect.push(
+ ['CZT','Kadmium-zinek-tellurid. Polovodič, ve kterém foton vytvoří elektrický náboj bez scintilačního krystalu (přímá konverze).'],
+ ['Angerova kamera','Gamakamera s krystalem NaI(Tl) a fotonásobiči, poloha fotonu se určuje z rozdělení světla.'],
+ ['Energetické rozlišení','Šířka fotopíku (FWHM) vztažená k energii fotonu. Menší hodnota znamená užší okno a méně rozptylu.']
+);
+GLOSS.pet.push(
+ ['LYSO','Scintilační krystal (lutecium-yttrium-oxyortokřemičitan), dnes standard v PET.'],
+ ['SiPM','Křemíkový fotonásobič, který nahrazuje klasické fotonásobiče a umožňuje lepší časové rozlišení.'],
+ ['PDE','Účinnost detekce fotonů fotodetektoru.'],
+ ['TOF','Měření rozdílu příletu dvou fotonů. Určuje polohu anihilace na čáře odezvy s nejistotou Δx = c·Δt/2.']
+);
+})();
+
 /* ---------- Schéma: odkud záření přichází ---------- */
 function mountEmis(host){
   var mode=0;
@@ -1796,6 +2443,531 @@ function mountPetRes(host){
 }
 
 
+/* ---------- Iterativní rekonstrukce MLEM / OSEM ---------- */
+function mountMlem(host,key){
+  var N=32, NA=32, NB=48, CN=NB/2-0.5, C0=(N-1)/2, MAXIT=30, id='ml'+(++uid);
+  var LEV=[{n:'málo událostí',T:2e4},{n:'středně',T:2e5},{n:'hodně',T:2e6}], MET=[{n:'MLEM (1 podmnožina)',S:1},{n:'OSEM (8 podmnožin)',S:8}];
+  var lv=1, mt=1, it=6, cache={};
+  var x=new Float32Array(N*N), i, j, k, xx, yy;
+  for(yy=0;yy<N;yy++)for(xx=0;xx<N;xx++){
+    var X=xx-C0, Y=yy-C0, v=0;
+    if(X*X/(13*13)+Y*Y/(11*11)<=1) v=0.15;
+    if((xx-11)*(xx-11)+(yy-12)*(yy-12)<=9) v=1;
+    if((xx-21)*(xx-21)+(yy-13)*(yy-13)<=5) v=0.7;
+    if((xx-16)*(xx-16)+(yy-22)*(yy-22)<=9) v=0;
+    if((xx-23)*(xx-23)+(yy-22)*(yy-22)<=2.5) v=1;
+    x[yy*N+xx]=v;
+  }
+  var CS=[], SN=[], P0=[], P1=[], F=[];
+  for(k=0;k<NA;k++){
+    CS.push(Math.cos(Math.PI*k/NA)); SN.push(Math.sin(Math.PI*k/NA));
+    var a=new Int16Array(N*N), f=new Float32Array(N*N);
+    for(j=0;j<N*N;j++){var px=(j%N)-C0, py=Math.floor(j/N)-C0, pos=px*CS[k]+py*SN[k]+CN, i0=Math.floor(pos); a[j]=i0; f[j]=pos-i0}
+    P0.push(a); F.push(f);
+  }
+  function fwd(img,k,out){
+    out.fill(0); var a=P0[k], f=F[k];
+    for(var j=0;j<N*N;j++){var v=img[j]; if(v){out[a[j]]+=v*(1-f[j]); out[a[j]+1]+=v*f[j]}}
+  }
+  function back(q,k,acc){
+    var a=P0[k], f=F[k];
+    for(var j=0;j<N*N;j++) acc[j]+=q[a[j]]*(1-f[j])+q[a[j]+1]*f[j];
+  }
+  function pois(r,l){
+    if(l>40){var u=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()); return Math.max(0,Math.round(l+Math.sqrt(l)*u))}
+    var L=Math.exp(-l),p=1,n=0; do{n++;p*=r()}while(p>L); return n-1;
+  }
+  var tot=0; for(j=0;j<N*N;j++) tot+=x[j];
+  function compute(l,m){
+    var key2=l+'_'+m; if(cache[key2]) return cache[key2];
+    var c=LEV[l].T/(NA*tot), r=rng(12345+l*7), Y=[], b, y, tmp=new Float32Array(NB), sumY=0;
+    for(k=0;k<NA;k++){fwd(x,k,tmp); y=new Float32Array(NB); for(b=0;b<NB;b++){y[b]=pois(r,c*tmp[b]); sumY+=y[b]} Y.push(y)}
+    var S=MET[m].S, est=new Float32Array(N*N), x0=sumY/(NA*N*N), imgs=[], rm=[], q=new Float32Array(NB), acc=new Float32Array(N*N), s, ks, nk;
+    for(j=0;j<N*N;j++) est[j]=x0;
+    var mean=0; for(j=0;j<N*N;j++) mean+=c*x[j]; mean/=N*N;
+    function rmse(e){var s2=0; for(var j=0;j<N*N;j++){var d=e[j]-c*x[j]; s2+=d*d} return Math.sqrt(s2/(N*N))/mean}
+    imgs.push(Float32Array.from(est)); rm.push(rmse(est));
+    for(var n=1;n<=MAXIT;n++){
+      for(s=0;s<S;s++){
+        acc.fill(0); nk=0;
+        for(ks=s;ks<NA;ks+=S){
+          fwd(est,ks,tmp);
+          for(b=0;b<NB;b++) q[b]=tmp[b]>1e-6?Y[ks][b]/tmp[b]:0;
+          back(q,ks,acc); nk++;
+        }
+        for(j=0;j<N*N;j++) est[j]*=acc[j]/nk;
+      }
+      imgs.push(Float32Array.from(est)); rm.push(rmse(est));
+    }
+    return cache[key2]={imgs:imgs,rm:rm,Y:Y,c:c};
+  }
+  host.innerHTML='<div class="chips" role="group" aria-label="Počet událostí">'+LEV.map(function(o,j){return '<button type="button" class="chip" data-g="l" data-i="'+j+'" aria-pressed="'+(j===lv)+'">'+o.n+'</button>'}).join('')+'</div>'+
+    '<div class="chips" role="group" aria-label="Metoda">'+MET.map(function(o,j){return '<button type="button" class="chip" data-g="m" data-i="'+j+'" aria-pressed="'+(j===mt)+'">'+o.n+'</button>'}).join('')+'</div>'+
+    '<div class="trio">'+
+    '<figure><canvas width="32" height="32" aria-label="Skutečné rozložení"></canvas><figcaption>skutečné rozložení</figcaption></figure>'+
+    '<figure><canvas width="48" height="32" aria-label="Změřená data se šumem"></canvas><figcaption>změřená data (sinogram)</figcaption></figure>'+
+    '<figure><canvas width="32" height="32" aria-label="Rekonstrukce po zvolené iteraci"></canvas><figcaption class="cap">rekonstrukce</figcaption></figure></div>'+
+    '<label class="sl" for="'+id+'">Iterace: <b class="vi"></b><input id="'+id+'" type="range" min="0" max="'+MAXIT+'" step="1" value="'+it+'"></label>'+
+    '<svg class="chart" viewBox="0 0 560 230" role="img" aria-label="Chyba rekonstrukce v závislosti na počtu iterací"></svg><p class="read" aria-live="polite"></p>';
+  var cv=host.querySelectorAll('canvas'), sl=$('input',host), svg=$('svg',host), rd=$('.read',host), cap=$('.cap',host);
+  function cmap(v,ac){v=Math.max(0,Math.min(1,v));var r,g,b;if(v<0.6){var t=v/0.6;r=ac[0]*t;g=ac[1]*t;b=ac[2]*t}else{var u=(v-0.6)/0.4;r=ac[0]+(255-ac[0])*u;g=ac[1]+(255-ac[1])*u;b=ac[2]+(255-ac[2])*u}return [r,g,b]}
+  function paint(c,w,h,fn,ac){var cx=c.getContext('2d'),im=cx.createImageData(w,h);for(var y=0;y<h;y++)for(var x2=0;x2<w;x2++){var col=cmap(fn(x2,y),ac),o=(y*w+x2)*4;im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=255}cx.putImageData(im,0,0)}
+  function draw(){
+    var ac=rgb(getComputedStyle(host).getPropertyValue('--accent')), D=compute(lv,mt), D2=compute(lv,1-mt), img=D.imgs[it], c=D.c, mx=0, sm=0, pmax=0;
+    for(j=0;j<N*N;j++){if(c*x[j]>mx)mx=c*x[j]}
+    paint(cv[0],N,N,function(a,b){return x[b*N+a]},ac);
+    for(k=0;k<NA;k++)for(var b=0;b<NB;b++) if(D.Y[k][b]>pmax) pmax=D.Y[k][b];
+    paint(cv[1],NB,NA,function(a,b){return D.Y[b][a]/pmax},ac);
+    paint(cv[2],N,N,function(a,b){return img[b*N+a]/mx},ac);
+    cap.textContent='rekonstrukce po '+it+'. iteraci';
+    $('.vi',host).textContent=it;
+    var Lf=48,R=530,Tp=14,B=190, Xs=function(n){return Lf+(R-Lf)*n/MAXIT}, ymax=0;
+    D.rm.concat(D2.rm).forEach(function(v){if(v>ymax)ymax=v}); ymax=Math.ceil(ymax*10)/10; if(ymax<0.1) ymax=0.1;
+    var Ys=function(v){return B-(B-Tp)*v/ymax}, s='';
+    for(var g=0;g<=4;g++){var gv=ymax*g/4; s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+Ys(gv)+'" y2="'+Ys(gv)+'"/><text x="'+(Lf-8)+'" y="'+(Ys(gv)+4)+'" text-anchor="end">'+nf(gv,2)+'</text>'}
+    for(var n=0;n<=MAXIT;n+=5) s+='<line class="tick" x1="'+Xs(n)+'" x2="'+Xs(n)+'" y1="'+B+'" y2="'+(B+5)+'"/><text x="'+Xs(n)+'" y="'+(B+20)+'" text-anchor="middle">'+n+'</text>';
+    s+='<text class="sub" x="'+Lf+'" y="8">relativní chyba (RMSE / průměrná hodnota)</text><text class="sub" x="'+R+'" y="'+(B+34)+'" text-anchor="end">počet iterací (průchodů celými daty)</text>';
+    function path(rm,cls){var p='';for(var n2=0;n2<=MAXIT;n2++)p+=(n2?'L':'M')+Xs(n2).toFixed(1)+' '+Ys(rm[n2]).toFixed(1)+' ';return '<path class="'+cls+'" d="'+p+'"/>'}
+    s+=path(D2.rm,'curve2')+path(D.rm,'curve');
+    var best=0; for(n=1;n<=MAXIT;n++) if(D.rm[n]<D.rm[best]) best=n;
+    s+='<line class="vl" x1="'+Xs(it)+'" x2="'+Xs(it)+'" y1="'+Tp+'" y2="'+B+'"/><circle class="mk" cx="'+Xs(it)+'" cy="'+Ys(D.rm[it])+'" r="5"/>';
+    s+='<text class="leg" x="'+(R)+'" y="'+(Tp+12)+'" text-anchor="end">'+MET[mt].n+'</text><text class="sub" x="'+R+'" y="'+(Tp+28)+'" text-anchor="end">čárkovaně: '+MET[1-mt].n+'</text>';
+    svg.innerHTML=s;
+    rd.innerHTML='<b>'+it+'. iterace, '+MET[mt].n+'.</b> Chyba je '+nf(100*D.rm[it],0)+' % průměrné hodnoty obrazu. Nejmenší chyba je u této metody po '+best+'. iteraci ('+nf(100*D.rm[best],0)+' %).'+(best<MAXIT?' Po ní už se obraz dál „doostřuje“, ale šum roste a chyba se zvětšuje.':' V zobrazeném rozsahu chyba ještě klesá, minimum by nastalo později.')+
+      '<br><span class="muted">Co je vidět: s rostoucím počtem iterací se zlepšují hrany a kontrast ložisek (méně odchylky), ale roste šum (větší rozptyl). OSEM dosáhne stejného stavu zhruba s '+MET[1].S+'× méně iteracemi. Model: 32 × 32 pixelů, 32 úhlů, Poissonův šum, bez korekcí. Čísla jsou z této simulace, ne z klinického přístroje.</span>';
+  }
+  host.addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;var g=c.dataset.g,v=+c.dataset.i; if(g==='l')lv=v; else mt=v;
+    host.querySelectorAll('.chip[data-g="'+g+'"]').forEach(function(z){z.setAttribute('aria-pressed',String(z===c))});draw()});
+  sl.addEventListener('input',function(){it=+sl.value;draw()});
+  redrawers.push(draw); draw();
+}
+
+/* ---------- Útlum: SPECT vs PET ---------- */
+function mountAttn(host){
+  var MS=0.15, MP=0.096, D=20, a=10, id='at'+(++uid), id2='ab'+uid;
+  host.innerHTML='<svg class="chart" viewBox="0 0 560 270" role="img" aria-label="Podíl fotonů, které unikly z těla, podle hloubky zdroje"></svg>'+
+    '<label class="sl" for="'+id+'">Tloušťka těla na dráze (D): <b class="vd"></b><input id="'+id+'" type="range" min="10" max="40" step="1" value="'+D+'"></label>'+
+    '<label class="sl" for="'+id2+'">Hloubka zdroje od detektoru (SPECT): <b class="va"></b><input id="'+id2+'" type="range" min="0" max="40" step="1" value="'+a+'"></label>'+
+    '<div class="tbl"><table class="st"></table></div><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), s1=$('#'+id,host), s2=$('#'+id2,host), tb=$('.st',host), rd=$('.read',host);
+  function draw(){
+    if(a>D){a=D;s2.value=a}
+    s2.max=D;
+    var Lf=48,R=530,Tp=18,B=222, X=function(v){return Lf+(R-Lf)*v/40}, Y=function(f){return B-(B-Tp)*f}, s='', n, p='';
+    for(n=0;n<=4;n++){s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+Y(n/4)+'" y2="'+Y(n/4)+'"/><text x="'+(Lf-8)+'" y="'+(Y(n/4)+4)+'" text-anchor="end">'+(n*25)+' %</text>'}
+    for(n=0;n<=40;n+=10) s+='<line class="tick" x1="'+X(n)+'" x2="'+X(n)+'" y1="'+B+'" y2="'+(B+5)+'"/><text x="'+X(n)+'" y="'+(B+20)+'" text-anchor="middle">'+n+' cm</text>';
+    s+='<text class="sub" x="'+Lf+'" y="10">podíl fotonů, které se dostanou ven bez interakce</text><text class="sub" x="'+R+'" y="'+(B+36)+'" text-anchor="end">hloubka zdroje pod povrchem u detektoru</text>';
+    for(n=0;n<=D;n+=0.5) p+=(n?'L':'M')+X(n).toFixed(1)+' '+Y(Math.exp(-MS*n)).toFixed(1)+' ';
+    var pp=''; pp='M'+X(0).toFixed(1)+' '+Y(Math.exp(-MP*D)).toFixed(1)+' L'+X(D).toFixed(1)+' '+Y(Math.exp(-MP*D)).toFixed(1);
+    s+='<path class="curve" d="'+p+'"/><path class="curve2" d="'+pp+'"/>';
+    s+='<line class="vl" x1="'+X(a)+'" x2="'+X(a)+'" y1="'+Tp+'" y2="'+B+'"/><circle class="mk" cx="'+X(a)+'" cy="'+Y(Math.exp(-MS*a))+'" r="5"/><circle class="mk2" cx="'+X(a)+'" cy="'+Y(Math.exp(-MP*D))+'" r="5"/>';
+    s+='<text class="leg" x="'+(X(1)+4)+'" y="'+(Tp+14)+'">SPECT, 140 keV: e<tspan dy="-4" font-size="9">−μ·a</tspan></text><text class="sub" x="'+(X(D)-2)+'" y="'+(Y(Math.exp(-MP*D))-8)+'" text-anchor="end">PET, 511 keV: e<tspan dy="-4" font-size="9">−μ·D</tspan><tspan dy="4"> (stejně v každé hloubce)</tspan></text>';
+    svg.innerHTML=s;
+    $('.vd',host).textContent=D+' cm'; $('.va',host).textContent=a+' cm';
+    var fs=Math.exp(-MS*a), fp=Math.exp(-MP*D);
+    tb.innerHTML='<thead><tr><th></th><th>Podíl, který unikne</th><th>Korekční faktor</th><th>Co k tomu SW potřebuje</th></tr></thead><tbody>'+
+     '<tr><td>SPECT (zdroj v hloubce '+a+' cm)</td><td>'+nf(100*fs,1)+' %</td><td>'+nf(1/fs,1)+'×</td><td>mapu útlumu v celém objemu (závisí na hloubce zdroje a směru pohledu)</td></tr>'+
+     '<tr><td>PET (celá dráha '+D+' cm)</td><td>'+nf(100*fp,1)+' %</td><td>'+nf(1/fp,1)+'×</td><td>jen integrál útlumu podél LOR, nezávisí na místě anihilace</td></tr></tbody>';
+    rd.innerHTML='Ve <b>SPECT</b> musí foton projít jen cestu od zdroje k detektoru, takže ztráta závisí na hloubce: zdroj u detektoru i na protější straně těla vidí detektor s rozdílem <b>'+nf(Math.exp(MS*D),0)+'×</b> (D = '+D+' cm). V <b>PET</b> musí uniknout oba fotony a součet jejich drah je vždy D, takže faktor <b>e<sup>μD</sup> = '+nf(1/fp,1)+'</b> je pro celou LOR stejný.<br><span class="muted">μ = 0,15 cm⁻¹ (voda, 140 keV) a 0,096 cm⁻¹ (voda, 511 keV). Tkáně mají jiné hodnoty (plíce nižší, kost vyšší), proto se používá CT mapa. Hodnota pro 20 cm PET (6,8×) odpovídá tabulce ve zdroji (SOCR).</span>';
+  }
+  s1.addEventListener('input',function(){D=+s1.value;draw()});
+  s2.addEventListener('input',function(){a=+s2.value;draw()});
+  draw();
+}
+
+/* ---------- Řetězec korekcí v PET ---------- */
+function mountCorrChain(host){
+  var MU=0.096, RC=10, X0=3, RH=1.5, AH=4, ST=0, id='cc'+(++uid);
+  var STEPS=['Surová data','− náhodné','÷ normalizace','− rozptyl','× útlum'];
+  var NS=141, ss=[], i;
+  for(i=0;i<NS;i++) ss.push(-14+28*i/(NS-1));
+  function chord(s){return Math.abs(s)<RC?2*Math.sqrt(RC*RC-s*s):0}
+  function Lt(s){var v=chord(s); if(Math.abs(s-X0)<RH) v+=(AH-1)*2*Math.sqrt(RH*RH-(s-X0)*(s-X0)); return v}
+  function eta(s){return 1+0.09*Math.sin(s*2.1)+0.05*(Math.round(s*1.5)%2?1:-1)*0.6}
+  function T(s){return Lt(s)*Math.exp(-MU*chord(s))}
+  var Tmax=0; ss.forEach(function(s){if(T(s)>Tmax)Tmax=T(s)});
+  function Sc(s){var u=1-(s/13)*(s/13); return u>0?0.55*Tmax*Math.pow(u,1.5):0}
+  function Rn(s){var u=1-(s/15)*(s/15); return 0.12*Tmax*(0.75+0.25*Math.max(0,u))}
+  function val(s,st){
+    var v=eta(s)*(T(s)+Sc(s))+Rn(s);
+    if(st>=1) v-=Rn(s);
+    if(st>=2) v/=eta(s);
+    if(st>=3) v-=Sc(s);
+    if(st>=4) v*=Math.exp(MU*chord(s));
+    return v;
+  }
+  host.innerHTML='<div class="chips" role="group" aria-label="Krok korekce">'+STEPS.map(function(n,j){return '<button type="button" class="chip" data-i="'+j+'" aria-pressed="'+(j===ST)+'">'+(j?j+'. ':'')+n+'</button>'}).join('')+'</div>'+
+    '<svg class="chart" viewBox="0 0 560 270" role="img" aria-label="Profil dat přes válcový fantom po jednotlivých korekcích"></svg><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), rd=$('.read',host);
+  var LM=0; ss.forEach(function(s){if(Lt(s)>LM)LM=Lt(s)});
+  function draw(){
+    var Lf=48,R=530,Tp=18,B=222, X=function(s){return Lf+(R-Lf)*(s+14)/28}, ymax=LM*1.1, Y=function(v){return B-(B-Tp)*Math.max(-0.05*ymax,Math.min(v,ymax))/ymax}, s='', n;
+    for(n=0;n<=4;n++) s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+Y(ymax*n/4)+'" y2="'+Y(ymax*n/4)+'"/>';
+    for(n=-12;n<=12;n+=4) s+='<line class="tick" x1="'+X(n)+'" x2="'+X(n)+'" y1="'+B+'" y2="'+(B+5)+'"/><text x="'+X(n)+'" y="'+(B+20)+'" text-anchor="middle">'+n+' cm</text>';
+    s+='<text class="sub" x="'+Lf+'" y="10">signál LOR (relativně k pravému součtu aktivity ve středu)</text><text class="sub" x="'+R+'" y="'+(B+36)+'" text-anchor="end">poloha LOR napříč fantomem</text>';
+    var p='',q='';
+    ss.forEach(function(sv,k){p+=(k?'L':'M')+X(sv).toFixed(1)+' '+Y(val(sv,ST)).toFixed(1)+' '; q+=(k?'L':'M')+X(sv).toFixed(1)+' '+Y(Lt(sv)).toFixed(1)+' '});
+    s+='<path class="curve2" d="'+q+'"/><path class="curve" d="'+p+'"/>';
+    s+='<text class="sub" x="'+(X(-13.5))+'" y="'+(Y(Lt(0))-6)+'">čárkovaně: správná hodnota</text>';
+    svg.innerHTML=s;
+    var e=0,c=0; ss.forEach(function(sv){if(Math.abs(sv)<RC-1){var d=val(sv,ST)-Lt(sv); e+=d*d;c++}});
+    var rms=Math.sqrt(e/c)/(LM), cr=val(X0,ST)/val(-X0,ST), cT=Lt(X0)/Lt(-X0);
+    var txt=['Změřená data obsahují pravé koincidence zeslabené útlumem, ale také rozptyl a náhodné koincidence. Navíc se detektorové páry liší citlivostí.',
+      'Zpožděné koincidenční okno změří čistě náhodné události. Jejich odečtem zmizí hladké pozadí, které vzniklo z nesouvisejících anihilací.',
+      'Normalizace vydělí citlivostí každého páru detektorů. Zmizí „zoubkování“ způsobené rozdílnou účinností.',
+      'Odečet modelovaného rozptylu. Rozptyl byl hladké pozadí, které snižovalo kontrast ložiska.',
+      'Násobení korekčním faktorem útlumu e<sup>μ·chord</sup> z CT mapy. Zruší se pokles ve středu, který je způsoben útlumem, a data odpovídají skutečným integrálům aktivity.'][ST];
+    rd.innerHTML='<b>'+STEPS[ST]+'.</b> '+txt+'<br>Zbývající odchylka od správných hodnot: <b>'+nf(100*rms,1)+' %</b> maxima. Poměr signálu ložisko ku okolí (LOR ve vzdálenosti ±'+X0+' cm): <b>'+nf(cr,2)+'</b>, správně '+nf(cT,2)+'.<br><span class="muted">Ilustrační model: válec Ø 20 cm s vodou, ložisko s 4× vyšší aktivitou, μ = 0,096 cm⁻¹, rozptyl a náhodné jsou hladké funkce se zvolenou velikostí. Pořadí korekcí odpovídá postupu popsanému ve zdrojích. V reálném přístroji se použijí odhady, ne přesné hodnoty, takže zbytek chyby nikdy není nulový.</span>';
+  }
+  host.addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;ST=+c.dataset.i;host.querySelectorAll('.chip').forEach(function(z){z.setAttribute('aria-pressed',String(z===c))});draw()});
+  draw();
+}
+
+/* ---------- Korekce rozptylu metodou tří oken (SPECT) ---------- */
+function mountTew(host){
+  var E=140, sg=E*0.095/2.355, emin=E/(1+2*E/511), rho=0.4, id='tw'+(++uid);
+  var Wm=0.20*E, Ws=0.07*E, lo=E-Wm/2, hi=E+Wm/2, lo2=lo-Ws, hi2=hi+Ws, e0=96, e1=172, NG=152, dx=(e1-e0)/NG;
+  var K=1/(sg*Math.sqrt(2*Math.PI)), pk=[], scs=[], i, j;
+  function ramp(v){return v>=emin&&v<=E?(v-emin)/(E-emin):0}
+  var norm=1/((E-emin)/2);
+  for(i=0;i<=NG;i++){
+    var e=e0+i*dx; pk.push(K*Math.exp(-(e-E)*(e-E)/(2*sg*sg)));
+    var a=0, M=300; for(j=0;j<=M;j++){var ep=emin+(E-emin)*j/M; a+=ramp(ep)*K*Math.exp(-(e-ep)*(e-ep)/(2*sg*sg))}
+    scs.push(a*norm*(E-emin)/M);
+  }
+  function integ(arr,a,b){var s=0; for(var i=0;i<=NG;i++){var e=e0+i*dx; if(e>=a&&e<b) s+=arr[i]*dx} return s}
+  host.innerHTML='<svg class="chart" viewBox="0 0 560 270" role="img" aria-label="Spektrum 140 keV s hlavním a dvěma pomocnými okny"></svg>'+
+    '<label class="sl" for="'+id+'">Množství rozptýlených fotonů vůči primárním: <b class="vr"></b><input id="'+id+'" type="range" min="10" max="100" step="5" value="'+Math.round(rho*100)+'"></label><div class="tbl"><table class="st"></table></div><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), sl=$('input',host), tb=$('.st',host), rd=$('.read',host);
+  function draw(){
+    var Lf=48,R=530,Tp=18,B=222, X=function(e){return Lf+(R-Lf)*(e-e0)/(e1-e0)}, mx=0, tot=[], n;
+    for(i=0;i<=NG;i++){tot.push(pk[i]+rho*scs[i]); if(tot[i]>mx)mx=tot[i]}
+    var Y=function(v){return B-(B-Tp-6)*v/mx}, s='';
+    for(n=100;n<=170;n+=10) s+='<line class="tick" x1="'+X(n)+'" x2="'+X(n)+'" y1="'+B+'" y2="'+(B+5)+'"/><text x="'+X(n)+'" y="'+(B+20)+'" text-anchor="middle">'+n+'</text>';
+    s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+B+'" y2="'+B+'"/><text class="sub" x="'+R+'" y="'+(B+36)+'" text-anchor="end">energie [keV]</text>';
+    s+='<rect x="'+X(lo2)+'" y="'+Tp+'" width="'+(X(lo)-X(lo2))+'" height="'+(B-Tp)+'" style="fill:var(--muted);fill-opacity:.22"/><rect x="'+X(hi)+'" y="'+Tp+'" width="'+(X(hi2)-X(hi))+'" height="'+(B-Tp)+'" style="fill:var(--muted);fill-opacity:.22"/><rect x="'+X(lo)+'" y="'+Tp+'" width="'+(X(hi)-X(lo))+'" height="'+(B-Tp)+'" style="fill:var(--accent);fill-opacity:.12"/>';
+    var cl=integ(tot,lo2,lo), cu=integ(tot,hi,hi2), dl=cl/Ws, du=cu/Ws;
+    var p='',q='';
+    for(i=0;i<=NG;i++){var ee=e0+i*dx; p+=(i?'L':'M')+X(ee).toFixed(1)+' '+Y(tot[i]).toFixed(1)+' '; q+=(i?'L':'M')+X(ee).toFixed(1)+' '+Y(rho*scs[i]).toFixed(1)+' '}
+    s+='<path class="curve2" d="'+q+'"/><path class="curve" d="'+p+'"/>';
+    s+='<polygon points="'+X(lo)+','+B+' '+X(lo)+','+Y(dl)+' '+X(hi)+','+Y(du)+' '+X(hi)+','+B+'" style="fill:var(--bad);fill-opacity:.28;stroke:var(--bad);stroke-width:1.5"/>';
+    s+='<text class="sub" x="'+((X(lo2)+X(lo))/2)+'" y="'+(Tp+12)+'" text-anchor="middle">C<tspan font-size="9" dy="3">l</tspan></text><text class="sub" x="'+((X(hi)+X(hi2))/2)+'" y="'+(Tp+12)+'" text-anchor="middle">C<tspan font-size="9" dy="3">u</tspan></text><text class="leg" x="'+X(E)+'" y="'+(Tp+12)+'" text-anchor="middle">hlavní okno</text>';
+    svg.innerHTML=s;
+    $('.vr',host).textContent=nf(rho*100,0)+' %';
+    var Pm=integ(pk,lo,hi), Sm=rho*integ(scs,lo,hi), est=(dl+du)*Wm/2, tr=Pm+Sm;
+    tb.innerHTML='<thead><tr><th>Veličina (relativně, součet primárních = 1)</th><th>Hodnota</th></tr></thead><tbody>'+
+      '<tr><td>Primární fotony v hlavním okně</td><td>'+nf(Pm,3)+'</td></tr>'+
+      '<tr><td>Skutečný rozptyl v hlavním okně</td><td>'+nf(Sm,3)+'</td></tr>'+
+      '<tr><td>Odhad rozptylu metodou TEW (červený lichoběžník)</td><td>'+nf(est,3)+'</td></tr>'+
+      '<tr><td>Chyba odhadu rozptylu</td><td>'+nf(100*(est-Sm)/Sm,0)+' %</td></tr>'+
+      '<tr><td>Primární po korekci (hlavní okno − odhad)</td><td>'+nf(tr-est,3)+' (správně '+nf(Pm,3)+')</td></tr></tbody>';
+    rd.innerHTML='<b>TEW:</b> do obou pomocných oken (po 7 % energie) se spočítají zásahy C<sub>l</sub> a C<sub>u</sub>. Jejich hustota (zásahy na keV) se spojí přímkou přes hlavní okno a plocha pod ní je odhad rozptylu: <b>S = (C<sub>l</sub>/W<sub>l</sub> + C<sub>u</sub>/W<sub>u</sub>) · W<sub>m</sub>/2</b>. Odhad je jen přibližný: rozptyl uvnitř hlavního okna má zakřivený tvar, který přímka nevystihne, a horní okno zachytí i konec fotopíku. Chyba tak může mít obě znaménka a mění se s množstvím rozptylu.<br><span class="muted">Ilustrační model (NaI(Tl) 9,5 %, hlavní okno 20 %, pomocná okna 7 %, jak ve studii v použitých zdrojích). Skutečné spektrum závisí na pacientovi, nuklidu a detektoru.</span>';
+  }
+  sl.addEventListener('input',function(){rho=+sl.value/100;draw()});
+  draw();
+}
+
+/* ---------- Efekt částečného objemu ---------- */
+function mountPartVol(host){
+  var F=[{n:'FWHM 6 mm',f:6},{n:'FWHM 10 mm',f:10},{n:'FWHM 15 mm',f:15}], sel=0, d=12, id='pv'+(++uid);
+  function erf(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+  function rc(dd,f){var sg=f/2.355;return erf(dd/(2*Math.SQRT2*sg))-Math.sqrt(2/Math.PI)*(dd/(2*sg))*Math.exp(-dd*dd/(8*sg*sg))}
+  host.innerHTML='<div class="chips" role="group" aria-label="Rozlišení soustavy">'+F.map(function(o,j){return '<button type="button" class="chip" data-i="'+j+'" aria-pressed="'+(j===sel)+'">'+o.n+'</button>'}).join('')+'</div>'+
+    '<svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Koeficient zotavení v závislosti na průměru ložiska"></svg>'+
+    '<label class="sl" for="'+id+'">Průměr ložiska: <b class="vd"></b><input id="'+id+'" type="range" min="2" max="40" step="1" value="'+d+'"></label><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), sl=$('input',host), rd=$('.read',host);
+  function draw(){
+    var Lf=48,R=530,Tp=18,B=204, X=function(v){return Lf+(R-Lf)*v/40}, Y=function(v){return B-(B-Tp)*v}, s='', n;
+    for(n=0;n<=4;n++) s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+Y(n/4)+'" y2="'+Y(n/4)+'"/><text x="'+(Lf-8)+'" y="'+(Y(n/4)+4)+'" text-anchor="end">'+(n*25)+' %</text>';
+    for(n=0;n<=40;n+=10) s+='<line class="tick" x1="'+X(n)+'" x2="'+X(n)+'" y1="'+B+'" y2="'+(B+5)+'"/><text x="'+X(n)+'" y="'+(B+20)+'" text-anchor="middle">'+n+' mm</text>';
+    s+='<text class="sub" x="'+Lf+'" y="10">naměřená / skutečná koncentrace uprostřed ložiska</text><text class="sub" x="'+R+'" y="'+(B+36)+'" text-anchor="end">průměr ložiska</text>';
+    F.forEach(function(o,j){var p='';for(var dd=0.5;dd<=40;dd+=0.5)p+=(dd>0.5?'L':'M')+X(dd).toFixed(1)+' '+Y(rc(dd,o.f)).toFixed(1)+' ';s+='<path class="'+(j===sel?'curve':'curve2')+'" d="'+p+'"/>'});
+    var r=rc(d,F[sel].f);
+    s+='<line class="vl" x1="'+X(d)+'" x2="'+X(d)+'" y1="'+Tp+'" y2="'+B+'"/><circle class="mk" cx="'+X(d)+'" cy="'+Y(r)+'" r="5"/>';
+    svg.innerHTML=s; $('.vd',host).textContent=d+' mm';
+    rd.innerHTML='Ložisko Ø <b>'+d+' mm</b> při FWHM '+F[sel].f+' mm ('+nf(d/F[sel].f,1)+'× FWHM): naměřená koncentrace je jen <b>'+nf(100*r,0)+' %</b> skutečné. Lépe než 90 % je až od zhruba 2 až 3 násobku FWHM. Menší ložiska se jeví chladnější, než jsou.<br><span class="muted">Vzorec pro kouli v Gaussovském rozmazání (SOCR, kap. 6). Hodnoty FWHM jsou orientační: 6 mm odpovídá klinickému PET, 10 a 15 mm běžnému SPECT. Skutečné rozlišení závisí na přístroji a vzdálenosti.</span>';
+  }
+  host.addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;sel=+c.dataset.i;host.querySelectorAll('.chip').forEach(function(z){z.setAttribute('aria-pressed',String(z===c))});draw()});
+  sl.addEventListener('input',function(){d=+sl.value;draw()});
+  draw();
+}
+
+/* ---------- Kolik musí každé vyšetření přispět na přístroj ---------- */
+function mountPayback(host,key){
+  var P={
+   spect:[
+    {n:'FN Plzeň, SPECT/CT (obnova)',c:29,s:2,N:3252,L:8,zp:6300,zpn:'cca 6 300 Kč vč. radiofarmaka',d:0,note:'Žádost o stanovisko MZČR: 29 mil. Kč vč. DPH, full servis 2 mil. Kč/rok vč. DPH, 271 výkonů měsíčně (3 252 ročně dopočteno), životnost nového přístroje 8 let.'},
+    {n:'FN Olomouc, kardio SPECT s CZT (obnova)',c:18.519,s:0.847,N:4848,L:8,zp:1374.5,zpn:'cca 1 374,50 Kč na výkon',d:358,note:'Žádost o stanovisko MZČR: 18 518 838 Kč vč. DPH (průměr dvou nabídek), servis 847 088 Kč/rok vč. DPH, 404 výkonů měsíčně, životnost nejméně 8 let. Radiofarmaka a materiál: (84 500 + 1 654 135) Kč / 4 848 výkonů ≈ 358 Kč na výkon.'}
+   ],
+   pet:[
+    {n:'PET/CT (ČTK 2023) s výkony VFN',c:147,s:0,N:3500,L:10,zp:0,zpn:'v použitých zdrojích nenalezeno',d:0,note:'Cena 147 mil. Kč zahrnuje desetiletý servis (ČTK, nemocnice s evropskou dotací). Počet výkonů 3 500 ročně je z jiného článku (VFN), kombinace je ilustrační.'},
+    {n:'Liberec, Biograph Vision 600',c:150,s:0,N:3500,L:10,zp:0,zpn:'v použitých zdrojích nenalezeno',d:0,note:'Cena 150 mil. Kč (Forbes). Zda obsahuje servis, článek neuvádí. Počet výkonů a životnost jsou zvolené pro ilustraci, ne ze zdroje.'}
+   ]}[key], sel=0, id='pb'+(++uid);
+  var cur=Object.assign({},P[0]);
+  host.innerHTML='<div class="chips" role="group" aria-label="Příklad">'+P.map(function(o,j){return '<button type="button" class="chip" data-i="'+j+'" aria-pressed="'+(j===0)+'">'+o.n+'</button>'}).join('')+'</div>'+
+   '<label class="sl" for="'+id+'c">Cena přístroje vč. DPH: <b class="vc"></b><input id="'+id+'c" type="range" min="5" max="200" step="0.5"></label>'+
+   '<label class="sl" for="'+id+'s">Servis ročně: <b class="vs"></b><input id="'+id+'s" type="range" min="0" max="6" step="0.1"></label>'+
+   '<label class="sl" for="'+id+'n">Výkonů ročně: <b class="vn"></b><input id="'+id+'n" type="range" min="500" max="8000" step="50"></label>'+
+   '<label class="sl" for="'+id+'l">Životnost: <b class="vl"></b><input id="'+id+'l" type="range" min="5" max="15" step="1"></label>'+
+   '<svg class="chart" viewBox="0 0 560 150" role="img" aria-label="Požadovaný příspěvek na jedno vyšetření"></svg><p class="read" aria-live="polite"></p>';
+  var sc=$('#'+id+'c',host), ss=$('#'+id+'s',host), sn=$('#'+id+'n',host), sl=$('#'+id+'l',host), svg=$('svg',host), rd=$('.read',host);
+  function sync(){sc.value=cur.c;ss.value=cur.s;sn.value=cur.N;sl.value=cur.L}
+  function draw(){
+    $('.vc',host).textContent=nf(cur.c,1)+' mil. Kč'; $('.vs',host).textContent=nf(cur.s,1)+' mil. Kč'; $('.vn',host).textContent=nf(cur.N,0); $('.vl',host).textContent=cur.L+' let';
+    var buy=cur.c*1e6/(cur.L*cur.N), srv=cur.s*1e6/cur.N, tot=buy+srv, ref=P[sel]&&cur.zp?cur.zp:0;
+    var mx=Math.max(tot,ref,1)*1.1, Lf=150, R=540, X=function(v){return Lf+(R-Lf)*v/mx}, s='';
+    s+='<text x="'+(Lf-8)+'" y="30" text-anchor="end">pořízení</text><rect x="'+Lf+'" y="16" width="'+Math.max(1,X(buy)-Lf)+'" height="22" style="fill:var(--accent)"/><text x="'+(X(buy)+6)+'" y="31">'+nf(buy,0)+' Kč</text>';
+    s+='<text x="'+(Lf-8)+'" y="68" text-anchor="end">servis</text><rect x="'+Lf+'" y="54" width="'+Math.max(1,X(srv)-Lf)+'" height="22" style="fill:var(--muted)"/><text x="'+(X(srv)+6)+'" y="69">'+nf(srv,0)+' Kč</text>';
+    s+='<text x="'+(Lf-8)+'" y="106" text-anchor="end">celkem</text><rect x="'+Lf+'" y="92" width="'+Math.max(1,X(tot)-Lf)+'" height="22" style="fill:var(--fg);fill-opacity:.8"/><text x="'+(X(tot)+6)+'" y="107">'+nf(tot,0)+' Kč</text>';
+    if(ref){s+='<line class="vl" x1="'+X(ref)+'" x2="'+X(ref)+'" y1="8" y2="124"/><text class="sub" x="'+X(ref)+'" y="142" text-anchor="end">úhrada pojišťovny '+nf(ref,0)+' Kč</text>'}
+    svg.innerHTML=s;
+    var t='Aby se přístroj za <b>'+cur.L+' let</b> splatil, musí každé z <b>'+nf(cur.N,0)+'</b> vyšetření ročně přispět <b>'+nf(tot,0)+' Kč</b> (pořízení '+nf(buy,0)+' Kč + servis '+nf(srv,0)+' Kč). To je jen splacení přístroje a servisu. Do úhrady se musí vejít i radiofarmakum, materiál, personál, energie, prostory a CT část.';
+    if(ref) t+='<br>Úhrada pojišťovny na výkon je '+cur.zpn+', takže na přístroj a servis připadá <b>'+nf(100*tot/ref,0)+' %</b> úhrady'+(cur.d?', radiofarmaka a materiál zhruba '+nf(100*cur.d/ref,0)+' %':'')+'.';
+    else t+='<br>Úhradu na jeden výkon se mi v použitých zdrojích najít nepodařilo, a proto ji neuvádím. Pro srovnání je potřeba ji doplnit ze seznamu výkonů a úhradové vyhlášky.';
+    if(sel>=0&&P[sel]) t+='<br><span class="muted">Zdroj hodnot: '+P[sel].note+' Posuvníky umožňují změnit libovolný údaj.</span>';
+    rd.innerHTML=t;
+  }
+  host.addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;sel=+c.dataset.i;cur=Object.assign({},P[sel]);host.querySelectorAll('.chip').forEach(function(z){z.setAttribute('aria-pressed',String(z===c))});sync();draw()});
+  [[sc,'c'],[ss,'s'],[sn,'N'],[sl,'L']].forEach(function(a){a[0].addEventListener('input',function(){cur[a[1]]=+a[0].value;draw()})});
+  sync();draw();
+}
+
+/* ---------- Test uniformity (SPECT, flood) ---------- */
+function mountFlood(host){
+  var N=64, DEF=['bez vady','rozladěný fotonásobič','vada krystalu','vzor zesílení fotonásobičů'], CNT=[1,3,10,30], di=0, ci=3, seed=7;
+  host.innerHTML='<div class="chips" role="group" aria-label="Vada">'+DEF.map(function(n,j){return '<button type="button" class="chip" data-g="d" data-i="'+j+'" aria-pressed="'+(j===di)+'">'+n+'</button>'}).join('')+'</div>'+
+   '<div class="chips" role="group" aria-label="Počet impulsů">'+CNT.map(function(n,j){return '<button type="button" class="chip" data-g="c" data-i="'+j+'" aria-pressed="'+(j===ci)+'">'+n+' × 10⁶ impulsů</button>'}).join('')+'<button type="button" class="btn" data-a="re">Nové měření</button></div>'+
+   '<div class="trio"><figure><canvas width="64" height="64" aria-label="Obraz rovnoměrného zdroje"></canvas><figcaption>změřený obraz</figcaption></figure><figure><canvas width="64" height="64" aria-label="Odchylka od průměru"></canvas><figcaption>odchylka od průměru (± 15 %)</figcaption></figure></div><p class="read" aria-live="polite"></p>';
+  var cv=host.querySelectorAll('canvas'), rd=$('.read',host);
+  function gauss(x,y,cx,cy,s){var dx=x-cx,dy=y-cy;return Math.exp(-(dx*dx+dy*dy)/(2*s*s))}
+  function fmap(x,y){
+    if(di===1) return 1-0.12*gauss(x,y,40,22,6);
+    if(di===2) return 1-0.35*gauss(x,y,18,44,1.8);
+    if(di===3) return 1+0.04*Math.cos(2*Math.PI*(x/9))*Math.cos(2*Math.PI*(y/9*0.866));
+    return 1;
+  }
+  function draw(){
+    var r=rng(seed*31+ci*5+di), C=CNT[ci]*1e6, base=C/(N*N), raw=new Float32Array(N*N), x,y,i,mn=1e9,mx=-1e9,sum=0;
+    for(y=0;y<N;y++)for(x=0;x<N;x++){var l=base*fmap(x,y), u=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()); raw[y*N+x]=Math.max(0,l+Math.sqrt(l)*u); sum+=raw[y*N+x]}
+    var mean=sum/(N*N), sm=new Float32Array(N*N), w=[1,2,1,2,4,2,1,2,1], mn2=1e9, mx2=-1e9;
+    for(i=0;i<N*N;i++){if(raw[i]<mn)mn=raw[i];if(raw[i]>mx)mx=raw[i]}
+    for(y=1;y<N-1;y++)for(x=1;x<N-1;x++){var a=0,k=0;for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)a+=raw[(y+dy)*N+x+dx]*w[k++];a/=16;sm[y*N+x]=a;if(a<mn2)mn2=a;if(a>mx2)mx2=a}
+    var iu=100*(mx-mn)/(mx+mn), ius=100*(mx2-mn2)/(mx2+mn2);
+    var ac=rgb(getComputedStyle(host).getPropertyValue('--accent')), c0=cv[0].getContext('2d'), c1=cv[1].getContext('2d'), i0=c0.createImageData(N,N), i1=c1.createImageData(N,N);
+    for(i=0;i<N*N;i++){
+      var v=Math.max(0,Math.min(1,(raw[i]/mean-0.7)/0.6)), o=i*4;
+      i0.data[o]=ac[0]*v;i0.data[o+1]=ac[1]*v;i0.data[o+2]=ac[2]*v;i0.data[o+3]=255;
+      var d=(raw[i]/mean-1)/0.15, g=Math.max(-1,Math.min(1,d));
+      i1.data[o]=g>0?255*g+90*(1-g):90*(1+g);i1.data[o+1]=90*(1-Math.abs(g))+60;i1.data[o+2]=g<0?255*(-g)+90*(1+g):90*(1-g);i1.data[o+3]=255;
+    }
+    c0.putImageData(i0,0,0);c1.putImageData(i1,0,0);
+    var txt='<b>'+DEF[di]+', '+CNT[ci]+' × 10⁶ impulsů ('+nf(base,0)+' impulsů na pixel).</b> Integrální uniformita (max − min)/(max + min) z naměřených pixelů: <b>'+nf(iu,1)+' %</b>'+', po vyhlazení 9bodovým filtrem '+nf(ius,1)+' %. Tolerance v doporučení SÚJB (pixel 4 až 5 mm, 30 × 10⁶ impulsů): <b>10 %</b>.';
+    txt+=iu>10?' Hodnota tolerance <b>překračuje</b>.':' Hodnota tolerance <b>nepřekračuje</b>.';
+    if(CNT[ci]<30&&di===0) txt+='<br>Vada tu není, ale s menším počtem impulsů je sama statistika (Poissonův šum, na pixel σ = '+nf(100/Math.sqrt(base),1)+' %) větší, a proto je počet impulsů v postupu předepsán.';
+    txt+='<br><span class="muted">Simulace: 64 × 64 pixelů, Poissonův šum. Velikost vad je ilustrační. Skutečné hodnocení provádí software přístroje podle postupu výrobce nebo doporučení.</span>';
+    rd.innerHTML=txt;
+  }
+  host.addEventListener('click',function(e){var b=e.target.closest('.chip,.btn');if(!b)return;if(b.dataset.a==='re'){seed++}else{var g=b.dataset.g,v=+b.dataset.i;if(g==='d')di=v;else ci=v;host.querySelectorAll('.chip[data-g="'+g+'"]').forEach(function(z){z.setAttribute('aria-pressed',String(z===b))})}draw()});
+  redrawers.push(draw);draw();
+}
+
+/* ---------- Střed rotace (SPECT) ---------- */
+function mountCor(host){
+  var e=0.0, id='co'+(++uid), NA=60, G=48, FOV=24, SIG=0.9, PX=4.8;
+  host.innerHTML='<label class="sl" for="'+id+'">Chyba středu rotace: <b class="ve"></b><input id="'+id+'" type="range" min="0" max="20" step="1" value="0"></label>'+
+   '<div class="trio"><figure><canvas width="'+G+'" height="'+G+'" aria-label="Zobrazení bodového zdroje"></canvas><figcaption>zobrazení bodového zdroje</figcaption></figure><figure><svg class="chart" viewBox="0 0 220 220" role="img" aria-label="Poloha stopy zdroje v sinogramu"></svg><figcaption>poloha stopy v sinogramu</figcaption></figure></div><p class="read" aria-live="polite"></p>';
+  var sl=$('input',host), cv=$('canvas',host), svg=$('svg',host), rd=$('.read',host);
+  function draw(){
+    e=+sl.value/10;
+    var x0=3,y0=2,img=new Float32Array(G*G),k,i,j,mx=0;
+    for(k=0;k<NA;k++){var th=Math.PI*k/NA,c=Math.cos(th),s=Math.sin(th),p=x0*c+y0*s+e;
+      for(j=0;j<G;j++)for(i=0;i<G;i++){var X=(i-G/2+0.5)*FOV/G,Y=(j-G/2+0.5)*FOV/G,d=X*c+Y*s-p;img[j*G+i]+=Math.exp(-d*d/(2*SIG*SIG))}}
+    for(i=0;i<G*G;i++)if(img[i]>mx)mx=img[i];
+    var ac=rgb(getComputedStyle(host).getPropertyValue('--accent')),ctx=cv.getContext('2d'),im=ctx.createImageData(G,G);
+    for(i=0;i<G*G;i++){var v=Math.pow(img[i]/mx,0.8),o=i*4;im.data[o]=ac[0]*v;im.data[o+1]=ac[1]*v;im.data[o+2]=ac[2]*v;im.data[o+3]=255}
+    ctx.putImageData(im,0,0);
+    var s2='',L=34,R=210,T=14,B=190,Xs=function(t){return L+(R-L)*t/NA},Ys=function(p){return (T+B)/2-(B-T)/2*p/12}, p1='',p2='';
+    for(k=0;k<=NA;k++){var th2=Math.PI*k/NA,pp=x0*Math.cos(th2)+y0*Math.sin(th2);p1+=(k?'L':'M')+Xs(k).toFixed(1)+' '+Ys(pp).toFixed(1)+' ';p2+=(k?'L':'M')+Xs(k).toFixed(1)+' '+Ys(pp+e).toFixed(1)+' '}
+    s2+='<line class="grid" x1="'+L+'" x2="'+R+'" y1="'+Ys(0)+'" y2="'+Ys(0)+'"/><path class="curve2" d="'+p1+'"/><path class="curve" d="'+p2+'"/><text class="sub" x="'+L+'" y="10">poloha ve snímku</text><text class="sub" x="'+R+'" y="'+(B+22)+'" text-anchor="end">úhel 0 až 180°</text>';
+    svg.innerHTML=s2;
+    $('.ve',host).textContent=nf(e,1)+' px ('+nf(e*PX,1)+' mm)';
+    var ok=e<=0.5;
+    rd.innerHTML='Při chybě <b>'+nf(e,1)+' px</b> leží stopa zdroje v sinogramu vedle správné sinusovky (plná čára je naměřená, čárkovaně správná). Rekonstrukce předpokládá, že osa otáčení prochází středem obrazu, a proto zobrazí místo bodu <b>rozmazaný oblouk</b> o poloměru rovném chybě (při otáčení o 360° prstenec). Tolerance v doporučení SÚJB: odchylka těžiště od proložení nejvýše <b>polovina pixelu</b>. <b>'+(ok?'Vyhovuje.':'Nevyhovuje, je třeba kalibrovat střed rotace.')+'</b><br><span class="muted">Simulace: bod 3,6 mm od osy, 60 úhlů, rekonstrukce prostou zpětnou projekcí. Velikost pixelu 4,8 mm je zvolená pro ilustraci.</span>';
+  }
+  sl.addEventListener('input',draw);redrawers.push(draw);draw();
+}
+
+/* ---------- Řídicí diagram dlouhodobé stability ---------- */
+function mountDrift(host,key){
+  var C={
+    spect:{nom:140,tol:2,sd:0.5,unit:' keV',lab:'poloha fotopíku Tc-99m [keV]',tolt:'138 až 142 keV',dr:-0.06,st:-3,fmt:function(v){return nf(v,1)},ymin:134,ymax:146,ttl:'Denní test: poloha fotopíku'},
+    pet:{nom:1,tol:0.05,sd:0.015,unit:'',lab:'SUV vodního fantomu s FDG',tolt:'1,0 ± 5 %',dr:-0.0012,st:-0.07,fmt:function(v){return nf(v,2)},ymin:0.86,ymax:1.14,ttl:'Denní test: SUV fantomu'}
+  }[key], M=[{n:'stabilní'},{n:'pomalý drift'},{n:'skok po zásahu'},{n:'větší šum'}], mi=0, seed=3, DAYS=90;
+  host.innerHTML='<div class="chips" role="group" aria-label="Chování přístroje">'+M.map(function(o,j){return '<button type="button" class="chip" data-i="'+j+'" aria-pressed="'+(j===mi)+'">'+o.n+'</button>'}).join('')+'<button type="button" class="btn" data-a="re">Nová data</button></div>'+
+   '<svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Řídicí diagram denních hodnot"></svg><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), rd=$('.read',host);
+  function draw(){
+    var r=rng(seed*13+mi), vals=[], d, s='', first=-1, out=0;
+    for(d=0;d<DAYS;d++){
+      var u=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()), sd=C.sd*(mi===3?3:1), v=C.nom+sd*u;
+      if(mi===1) v+=C.dr*d; if(mi===2&&d>=45) v+=C.st;
+      vals.push(v); if(Math.abs(v-C.nom)>C.tol){out++; if(first<0)first=d}
+    }
+    var Lf=52,R=540,Tp=14,B=204,X=function(dd){return Lf+(R-Lf)*dd/(DAYS-1)},Y=function(v){return B-(B-Tp)*(v-C.ymin)/(C.ymax-C.ymin)};
+    for(var g=0;g<=4;g++){var gv=C.ymin+(C.ymax-C.ymin)*g/4;s+='<line class="grid" x1="'+Lf+'" x2="'+R+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'"/><text x="'+(Lf-8)+'" y="'+(Y(gv)+4)+'" text-anchor="end">'+C.fmt(gv)+'</text>'}
+    for(d=0;d<=DAYS;d+=15) s+='<text x="'+X(Math.min(d,DAYS-1))+'" y="'+(B+18)+'" text-anchor="middle">'+d+'</text>';
+    s+='<rect x="'+Lf+'" y="'+Y(C.nom+C.tol)+'" width="'+(R-Lf)+'" height="'+(Y(C.nom-C.tol)-Y(C.nom+C.tol))+'" style="fill:var(--accent);fill-opacity:.09"/>';
+    s+='<line class="vl" x1="'+Lf+'" x2="'+R+'" y1="'+Y(C.nom+C.tol)+'" y2="'+Y(C.nom+C.tol)+'"/><line class="vl" x1="'+Lf+'" x2="'+R+'" y1="'+Y(C.nom-C.tol)+'" y2="'+Y(C.nom-C.tol)+'"/>';
+    var p='';vals.forEach(function(v,dd){p+=(dd?'L':'M')+X(dd).toFixed(1)+' '+Y(Math.max(C.ymin,Math.min(C.ymax,v))).toFixed(1)+' '});
+    s+='<path class="curve2" d="'+p+'"/>';
+    vals.forEach(function(v,dd){var bad=Math.abs(v-C.nom)>C.tol;s+='<circle cx="'+X(dd).toFixed(1)+'" cy="'+Y(Math.max(C.ymin,Math.min(C.ymax,v))).toFixed(1)+'" r="'+(bad?3.6:2.4)+'" style="fill:'+(bad?'var(--bad)':'var(--accent)')+'"/>'});
+    s+='<text class="sub" x="'+Lf+'" y="8">'+C.lab+'</text><text class="sub" x="'+R+'" y="'+(B+34)+'" text-anchor="end">den</text>';
+    svg.innerHTML=s;
+    var txt='<b>'+C.ttl+', '+M[mi].n+'.</b> Tolerance <b>'+C.tolt+'</b> (zvýrazněné pásmo). ';
+    txt+=first<0?'Za '+DAYS+' dní se žádná hodnota nedostala mimo toleranci.':'První hodnota mimo toleranci je <b>'+(first+1)+'. den</b>, celkem '+out+' z '+DAYS+' dní.';
+    txt+='<br>Denní test nemá zjistit, jak dobrý je přístroj, ale <b>zachytit změnu</b>. Pomalý drift se pozná podle trendu dřív, než překročí toleranci, náhlý skok podle jednoho nebo dvou dní mimo. Při překročení se test zopakuje a pokud vada trvá, přivolá se servis.';
+    txt+='<br><span class="muted">Simulace. Tolerance jsou z doporučení SÚJB (pracovní verze), velikost šumu a driftu je zvolená pro ilustraci.</span>';
+    rd.innerHTML=txt;
+  }
+  host.addEventListener('click',function(e){var b=e.target.closest('.chip,.btn');if(!b)return;if(b.dataset.a==='re')seed++;else{mi=+b.dataset.i;host.querySelectorAll('.chip').forEach(function(z){z.setAttribute('aria-pressed',String(z===b))})}draw()});
+  draw();
+}
+
+/* ---------- Výpadek detektorového bloku (PET) ---------- */
+function mountBlank(host){
+  var BS=[24,72,280], bi=0, K=[0,1,2,3], ki=1, seed=5;
+  host.innerHTML='<div class="chips" role="group" aria-label="Počet bloků v prstenci">'+BS.map(function(n,j){return '<button type="button" class="chip" data-g="b" data-i="'+j+'" aria-pressed="'+(j===bi)+'">'+n+' bloků'+(n===280?' (35 × 8)':'')+'</button>'}).join('')+'</div>'+
+   '<div class="chips" role="group" aria-label="Počet vadných bloků">'+K.map(function(n,j){return '<button type="button" class="chip" data-g="k" data-i="'+j+'" aria-pressed="'+(j===ki)+'">'+n+' vadných</button>'}).join('')+'<button type="button" class="btn" data-a="re">Jiné bloky</button></div>'+
+   '<div class="trio"><figure><canvas width="280" height="280" aria-label="Matice párů detektorových bloků"></canvas><figcaption>citlivost párů bloků</figcaption></figure></div><p class="read" aria-live="polite"></p>';
+  var cv=$('canvas',host), rd=$('.read',host);
+  function draw(){
+    var B=BS[bi],k=K[ki],r=rng(seed*17+B),dead=[],i,j;
+    while(dead.length<k){var d=Math.floor(r()*B);if(dead.indexOf(d)<0)dead.push(d)}
+    var ctx=cv.getContext('2d'),W=280,im=ctx.createImageData(W,W),ac=rgb(getComputedStyle(host).getPropertyValue('--accent')),isd={};dead.forEach(function(d){isd[d]=1});
+    for(j=0;j<W;j++)for(i=0;i<W;i++){var bi2=Math.floor(i*B/W),bj=Math.floor(j*B/W),o=(j*W+i)*4,diag=Math.abs(bi2-bj)<=0&&false,v=(isd[bi2]||isd[bj])?0:(bi2===bj?0.15:1);im.data[o]=ac[0]*v+10;im.data[o+1]=ac[1]*v+10;im.data[o+2]=ac[2]*v+10;im.data[o+3]=255}
+    ctx.putImageData(im,0,0);
+    var lost=1-(B-k)*(B-k-1)/(B*(B-1));
+    rd.innerHTML='<b>'+B+' bloků, '+k+' vadných.</b> Každý pár bloků je jedno políčko matice a černé jsou páry, které nic nezaznamenají. Vadný blok vyřadí všechny koincidence, na kterých se podílí (celý řádek a sloupec). Ze všech spojnic bloků tak chybí <b>'+nf(100*lost,1)+' %</b>.<br>U malého počtu velkých bloků je ztráta velká, u přístroje s mnoha bloky je zlomek procenta. Proto lze při jednom vadném bloku vyšetřovat dál. V případu z literatury (35 modulů po 8 blocích) vada zasahovala méně než 1 % krystalů, a u fantomu se SUV<sub>max</sub> změnilo asi o −2 %.<br><span class="muted">Zjednodušení: všechny páry bloků mají stejnou citlivost (kromě bloku se sebou samým) a vadný blok nepřispívá vůbec. Skutečná geometrie prstence je složitější. Vadu najde denní test bez pacienta nebo kontrola normalizace.</span>';
+  }
+  host.addEventListener('click',function(e){var b=e.target.closest('.chip,.btn');if(!b)return;if(b.dataset.a==='re')seed++;else{var g=b.dataset.g,v=+b.dataset.i;if(g==='b')bi=v;else ki=v;host.querySelectorAll('.chip[data-g="'+g+'"]').forEach(function(z){z.setAttribute('aria-pressed',String(z===b))})}draw()});
+  draw();
+}
+
+/* ---------- Výběr kolimátoru při nákupu (SPECT) ---------- */
+function mountBuyCol(host){
+  var COL=[{n:'Vysoké rozlišení',d:1.11},{n:'Univerzální',d:1.40},{n:'Vysoká citlivost',d:2.54}], L=24, t=0.2, K=0.26, Ri=3.5, b=100, id='bc'+(++uid);
+  var Rs=function(d,z){return Math.sqrt(Math.pow(d*(L+z)/L,2)+Ri*Ri)}, gg=function(d){return Math.pow(K*(d/L)*(d/(d+t)),2)};
+  host.innerHTML='<label class="sl" for="'+id+'">Vzdálenost zdroje od kolimátoru: <b class="vb"></b><input id="'+id+'" type="range" min="0" max="300" step="5" value="'+b+'"></label>'+
+   '<svg class="chart" viewBox="0 0 560 190" role="img" aria-label="Srovnání kolimátorů"></svg><p class="read" aria-live="polite"></p>';
+  var sl=$('input',host), svg=$('svg',host), rd=$('.read',host);
+  function draw(){
+    $('.vb',host).textContent=b+' mm';
+    var gp=gg(COL[1].d), mxR=0, mxT=0, i, rows=COL.map(function(o){return {n:o.n,R:Rs(o.d,b),T:gp/gg(o.d)}});
+    rows.forEach(function(r){if(r.R>mxR)mxR=r.R;if(r.T>mxT)mxT=r.T});
+    var Lf=150, M=170, s='<text class="sub" x="'+Lf+'" y="10">rozlišení soustavy (FWHM), menší je lepší</text><text class="sub" x="'+(Lf+M+60)+'" y="10">doba vyšetření vůči univerzálnímu</text>';
+    rows.forEach(function(r,j){
+      var y=26+j*50;
+      s+='<text x="'+(Lf-8)+'" y="'+(y+16)+'" text-anchor="end">'+r.n+'</text>';
+      s+='<rect x="'+Lf+'" y="'+y+'" width="'+(M*r.R/mxR*0.9)+'" height="22" style="fill:var(--accent)"/><text x="'+(Lf+M*r.R/mxR*0.9+6)+'" y="'+(y+16)+'">'+nf(r.R,1)+' mm</text>';
+      var x2=Lf+M+60;
+      s+='<rect x="'+x2+'" y="'+y+'" width="'+Math.max(2,120*r.T/mxT*0.9)+'" height="22" style="fill:var(--muted)"/><text x="'+(x2+120*r.T/mxT*0.9+6)+'" y="'+(y+16)+'">'+nf(r.T,2)+'×</text>';
+    });
+    svg.innerHTML=s;
+    rd.innerHTML='Při vzdálenosti <b>'+b+' mm</b> dává kolimátor s vysokým rozlišením '+nf(rows[0].R,1)+' mm, ale vyšetření trvá '+nf(rows[0].T,1)+'× déle než s univerzálním, aby se nasbíral stejný počet impulsů. Kolimátor s vysokou citlivostí zkrátí vyšetření na '+nf(rows[2].T,2)+'×, ale rozlišení se zhorší na '+nf(rows[2].R,1)+' mm.<br>Každý kolimátor váží podle IAEA obvykle přes 100 kg, proto si nemocnice musí při nákupu určit, jaké kolimátory potřebuje. V příkladu zakázky níže se požaduje souprava s alespoň jedním párem kolimátorů LEHR. Čím větší vzdálenost, tím víc přestává záležet na kolimátoru s nejlepším rozlišením.<br><span class="muted">Zjednodušený model kolimátoru (SOCR, L = 24 mm, t = 0,2 mm, vnitřní rozlišení 3,5 mm), čísla jsou ilustrativní a skutečné kolimátory mají jiné parametry.</span>';
+  }
+  sl.addEventListener('input',function(){b=+sl.value;draw()});
+  draw();
+}
+
+/* ---------- Citlivost a zorné pole: doba vyšetření PET ---------- */
+function mountAcq(host){
+  var S=16, A=25, BL=100, OV=0.2, T0=2, id='aq'+(++uid);
+  host.innerHTML='<label class="sl" for="'+id+'s">Citlivost podle NEMA: <b class="vs"></b><input id="'+id+'s" type="range" min="4" max="40" step="1" value="'+S+'"></label>'+
+   '<label class="sl" for="'+id+'a">Axiální zorné pole: <b class="va"></b><input id="'+id+'a" type="range" min="15" max="100" step="1" value="'+A+'"></label>'+
+   '<svg class="chart" viewBox="0 0 560 170" role="img" aria-label="Pozice lůžka a doba vyšetření"></svg><p class="read" aria-live="polite"></p>';
+  var ss=$('#'+id+'s',host), sa=$('#'+id+'a',host), svg=$('svg',host), rd=$('.read',host);
+  function draw(){
+    $('.vs',host).textContent=S+' cps/kBq'; $('.va',host).textContent=A+' cm';
+    var nb=A>=BL?1:Math.ceil((BL-OV*A)/(A*(1-OV))), tb=T0*16/S, tt=nb*tb;
+    var Lf=60,R=530,W=R-Lf,sc=W/BL, s='<text class="sub" x="'+Lf+'" y="12">oblast těla 100 cm (od hlavy ke stehnům) a pozice lůžka</text>';
+    s+='<rect x="'+Lf+'" y="24" width="'+W+'" height="26" style="fill:var(--muted);fill-opacity:.2"/>';
+    for(var k=0;k<nb;k++){var x0=Math.min(k*A*(1-OV),Math.max(0,BL-A));s+='<rect x="'+(Lf+x0*sc)+'" y="'+(58+(k%2)*22)+'" width="'+(Math.min(A,BL)*sc)+'" height="18" style="fill:var(--accent);fill-opacity:.55;stroke:var(--accent)"/>'}
+    s+='<text x="'+Lf+'" y="'+(58+2*22+20)+'">počet pozic: '+nb+'</text><text x="'+(R)+'" y="'+(58+2*22+20)+'" text-anchor="end">celkem '+nf(tt,1)+' min</text>';
+    svg.innerHTML=s;
+    rd.innerHTML='Při <b>'+S+' cps/kBq</b> a axiálním zorném poli <b>'+A+' cm</b> je potřeba <b>'+nb+'</b> pozic lůžka (překryv 20 %). Pro stejný počet detekovaných událostí v pozici trvá jedna pozice '+nf(tb,1)+' min (při 16 cps/kBq 2 min). Celé vyšetření trvá <b>'+nf(tt,1)+' min</b>.<br>Vyšší citlivost zkrátí dobu, nebo při stejné době sníží podanou aktivitu. Delší zorné pole sníží počet pozic. Obě veličiny spolu souvisejí: delší zorné pole zachytí víc fotonů, takže přístroj s větším axiálním FOV má vyšší citlivost.<br><span class="muted">Ilustrační model: doba v pozici je nepřímo úměrná citlivosti, 2 min při 16 cps/kBq a délka těla 100 cm jsou zvolené hodnoty. Hodnota 16 cps/kBq a axiální FOV 25 cm jsou minimální parametry z jedné české zakázky.</span>';
+  }
+  ss.addEventListener('input',function(){S=+ss.value;draw()});
+  sa.addEventListener('input',function(){A=+sa.value;draw()});
+  draw();
+}
+
+/* ---------- NaI(Tl) vs CZT: energetické rozlišení a okno ---------- */
+function mountCzt(host){
+  var R=9, id='cz'+(++uid);
+  host.innerHTML='<div class="chips" role="group" aria-label="Detektor"><button class="chip" data-r="9" aria-pressed="true">NaI(Tl) + fotonásobiče (9 %)</button><button class="chip" data-r="5.5" aria-pressed="false">CZT (5,5 %)</button></div>'+
+   '<label class="sl" for="'+id+'">Energetické rozlišení (FWHM): <b class="vr"></b><input id="'+id+'" type="range" min="4" max="12" step="0.5" value="'+R+'"></label>'+
+   '<svg class="chart" viewBox="0 0 560 200" role="img" aria-label="Fotopík 140 keV a okno"></svg><p class="read" aria-live="polite"></p>';
+  var sl=$('input',host), svg=$('svg',host), rd=$('.read',host), chips=host.querySelectorAll('.chip');
+  var E0=140, scat=function(e){return e<E0-4?0.16*Math.min(1,(e-70)/30):0.0};
+  function draw(){
+    $('.vr',host).textContent=nf(R,1)+' %';
+    var fw=E0*R/100, sg=fw/2.355, hw=0.75*fw, x0=40,x1=540,e0=80,e1=180, X=function(e){return x0+(e-e0)/(e1-e0)*(x1-x0)}, y0=170,ym=150;
+    var pk=function(e){return Math.exp(-0.5*Math.pow((e-E0)/sg,2))*(9/R)};
+    var pts=[],sc=[],e;
+    for(e=e0;e<=e1;e+=1){var v=pk(e)+scat(e); pts.push(X(e).toFixed(1)+','+(y0-v*ym*0.8).toFixed(1)); sc.push(X(e).toFixed(1)+','+(y0-scat(e)*ym*0.8).toFixed(1))}
+    var s='<rect x="'+X(E0-hw)+'" y="14" width="'+(X(E0+hw)-X(E0-hw))+'" height="'+(y0-14)+'" style="fill:var(--accent);fill-opacity:.15"/>';
+    s+='<polyline class="curve2" points="'+sc.join(' ')+'" style="fill:none"/><polyline class="curve" points="'+pts.join(' ')+'" style="fill:none"/>';
+    s+='<line class="grid" x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y0+'"/>';
+    [80,100,120,140,160,180].forEach(function(t){s+='<text class="tick" x="'+X(t)+'" y="'+(y0+14)+'" text-anchor="middle">'+t+'</text>'});
+    s+='<text class="sub" x="'+x1+'" y="'+(y0+30)+'" text-anchor="end">energie fotonu (keV)</text><text class="sub" x="'+x0+'" y="10">okno ±0,75 FWHM kolem 140 keV (stínovaná oblast)</text>';
+    svg.innerHTML=s;
+    var sw=2*hw, scW=function(r){var h=0.75*E0*r/100,q=0,u;for(u=E0-h;u<=E0+h;u+=0.1)q+=scat(u);return q}, rel=scW(R)/scW(9);
+    rd.innerHTML='Fotopík Tc-99m má při rozlišení <b>'+nf(R,1)+' %</b> šířku <b>'+nf(fw,1)+' keV</b> (FWHM), okno kolem něj je široké '+nf(sw,1)+' keV. Do okna zasahuje část pozadí z rozptýlených fotonů, v modelu '+nf(rel*100,0)+' % oproti rozlišení 9 %. Čím užší pík, tím užší okno a méně rozptýlených fotonů v obraze.<br><span class="muted">Ilustrační model: pík je gaussovský, rozptyl má zjednodušený tvar. Rozlišení 8–10 % (Anger) a 5–6 % (CZT) jsou uvedeny v Matsunari 2024. Model ukazuje jen směr změny, skutečný pokles rozptylu u CZT uvádí Slomka 2019 asi o 30 %.</span>';
+  }
+  sl.addEventListener('input',function(){R=+sl.value;chips.forEach(function(c){c.setAttribute('aria-pressed',(+c.dataset.r===R)?'true':'false')});draw()});
+  chips.forEach(function(c){c.addEventListener('click',function(){R=+c.dataset.r;sl.value=R;chips.forEach(function(d){d.setAttribute('aria-pressed',d===c?'true':'false')});draw()})});
+  draw();
+}
+
+/* ---------- Generace PET přístrojů ---------- */
+function mountPetGen(host){
+  var D=[
+   {n:'Vereos (Philips, digitální SiPM)',t:332,a:16.4,s:5.7},
+   {n:'uMI 550 (United Imaging)',t:372,a:24,s:10.2},
+   {n:'Discovery MI, 4 prstence (GE)',t:382,a:20,s:13.7},
+   {n:'Cartesion Prime (Canon)',t:258,a:27,s:13.5},
+   {n:'Biograph Vision (Siemens)',t:214,a:26.1,s:16.4},
+   {n:'Discovery MI, 5 prstenců (GE)',t:382,a:25,s:20.8},
+   {n:'uEXPLORER (celotělový)',t:509,a:194,s:null}
+  ], K='t';
+  var M={t:{l:'Časové rozlišení TOF (ps), menší je lepší',u:' ps',f:0},a:{l:'Axiální zorné pole (cm)',u:' cm',f:1},s:{l:'Citlivost podle NEMA (cps/kBq)',u:' cps/kBq',f:1},x:{l:'Nejistota polohy podél LOR Δx = c·Δt/2 (cm)',u:' cm',f:1}};
+  host.innerHTML='<div class="chips" role="group" aria-label="Veličina">'+['t','x','a','s'].map(function(k){return '<button class="chip" data-k="'+k+'" aria-pressed="'+(k===K)+'">'+({t:'Časové rozlišení',x:'Poloha podél LOR',a:'Axiální FOV',s:'Citlivost'})[k]+'</button>'}).join('')+'</div>'+
+   '<svg class="chart" viewBox="0 0 560 270" role="img" aria-label="Srovnání PET přístrojů"></svg><p class="read" aria-live="polite"></p>';
+  var svg=$('svg',host), rd=$('.read',host), chips=host.querySelectorAll('.chip');
+  function val(d){return K==='x'?d.t*0.02998/2:d[K]}
+  function draw(){
+    var mx=0; D.forEach(function(d){var v=val(d); if(v!=null&&v>mx)mx=v});
+    var Lf=215,W=240,s='<text class="sub" x="'+Lf+'" y="12">'+M[K].l+'</text>';
+    D.forEach(function(d,i){
+      var y=24+i*34, v=val(d);
+      s+='<text x="'+(Lf-8)+'" y="'+(y+16)+'" text-anchor="end">'+d.n+'</text>';
+      if(v==null){s+='<text x="'+(Lf+4)+'" y="'+(y+16)+'" class="muted">jiná metodika měření (viz text)</text>';return}
+      var w=Math.max(2,W*v/mx);
+      s+='<rect x="'+Lf+'" y="'+y+'" width="'+w+'" height="22" style="fill:var(--accent)"/><text x="'+(Lf+w+6)+'" y="'+(y+16)+'">'+nf(v,K==='t'?0:1)+M[K].u+'</text>';
+    });
+    svg.innerHTML=s;
+    var txt={
+     t:'Časové rozlišení TOF je v tomto výběru od 214 ps (Biograph Vision) do 382 ps. První generace TOF PET měly podle Surti & Karp 400 až 600 ps. Celotělový uEXPLORER má 509 ps, protože u něj je prioritou délka zorného pole.',
+     x:'Menší nejistota polohy znamená, že TOF zpřesní, kde na čáře odezvy anihilace nastala (téma Lokalizace). Hodnoty jsou vypočtené z časového rozlišení: 214 ps odpovídá 3,2 cm, 382 ps odpovídá 5,7 cm, 509 ps odpovídá 7,6 cm.',
+     a:'Axiální zorné pole je u většiny dnešních přístrojů přes 20 cm. Celotělový uEXPLORER má 194 cm a zobrazí celé tělo najednou.',
+     s:'Citlivost (NEMA) u těchto přístrojů vychází od 5,7 do 20,8 cps/kBq. Delší axiální pole zachytí víc fotonů a citlivost vzroste. Hodnota pro uEXPLORER se měří jinou metodikou (čára 170 cm, 147 cps/kBq) a nesrovnává se přímo.'
+    }[K];
+    rd.innerHTML=txt+'<br><span class="muted">Data: Surti &amp; Karp 2020 (Phys Med 80), Daube-Witherspoon &amp; Cherry 2021 (uEXPLORER). Δx je počítáno z c = 29,98 cm/ns. Hodnoty vycházejí z publikací a výrobci je mohou u novějších verzí upravit.</span>';
+  }
+  chips.forEach(function(c){c.addEventListener('click',function(){K=c.dataset.k;chips.forEach(function(d){d.setAttribute('aria-pressed',d===c?'true':'false')});draw()})});
+  draw();
+}
+
 /* ---------- Kvíz ---------- */
 var QSTATE={};
 function mountQuiz(host,key,qs){
@@ -1883,6 +3055,20 @@ function render(){
  else if(t==='rand') mountRand(el);
  else if(t==='tof') mountTof(el);
  else if(t==='petres') mountPetRes(el);
+ else if(t==='mlem') mountMlem(el,el.dataset.k);
+ else if(t==='attn') mountAttn(el);
+ else if(t==='corrchain') mountCorrChain(el);
+ else if(t==='tew') mountTew(el);
+ else if(t==='partvol') mountPartVol(el);
+ else if(t==='payback') mountPayback(el,el.dataset.k);
+ else if(t==='flood') mountFlood(el);
+ else if(t==='cor') mountCor(el);
+ else if(t==='drift') mountDrift(el,el.dataset.k);
+ else if(t==='blank') mountBlank(el);
+ else if(t==='buycol') mountBuyCol(el);
+ else if(t==='acq') mountAcq(el);
+ else if(t==='czt') mountCzt(el);
+ else if(t==='petgen') mountPetGen(el);
     });
     mountQuiz($('#quiz'),S.mod+'-'+S.topic,c.quiz);
   }
