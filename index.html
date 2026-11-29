@@ -153,6 +153,7 @@ main h2{margin:0 0 20px;font:700 clamp(26px,5vw,36px)/1.15 var(--font-display);l
 .soon ul{margin:0 0 10px;padding-left:20px}
 .srcs{max-width:68ch;font-size:13px;color:var(--muted)}
 .srcs a{color:var(--accent)}
+.srch{margin:1.6em 0 .4em;font-size:15px}
 .pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;flex-wrap:wrap}
 .foot{margin:28px 0 0;max-width:68ch;font-size:13px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -207,7 +208,8 @@ var OUTLINE=[
  {id:5,t:'Provoz a ekonomika',a:['Co se nejčastěji opravuje','Životnost v EU a cena','Pořízení × provoz','Kdo platí v ČR a jak se to nemocnici vrátí']},
  {id:6,t:'Stabilita a kontrola kvality',a:['Jak zjistíme dlouhodobou stabilitu','Jak v provozu poznáme, že je měření stále dobré','Kdo určuje pravidla','Provokační testy a fantomy']},
  {id:7,t:'Nákup přístroje',a:['Jak se přístroje nakupují','Které technické parametry rozhodují o nákupu']},
- {id:8,t:'Nové vs. staré přístroje',hw:1,a:['Čím se liší nové verze od starých hardwarově (ne zpracováním dat)']}
+ {id:8,t:'Nové vs. staré přístroje',hw:1,a:['Čím se liší nové verze od starých hardwarově (ne zpracováním dat)']},
+ {id:9,no:'Z',t:'Zdroje',a:[]}
 ];
 var MODNAME={spect:'SPECT · jednofotonová emisní tomografie',pet:'PET · pozitronová emisní tomografie'};
 
@@ -3000,7 +3002,7 @@ var app=$('#app'), nav=$('#nav'), main=$('#main');
 var S={mod:'spect',topic:0};
 
 function parseHash(){
-  var m=/^#(spect|pet)-([0-8])$/.exec(location.hash);
+  var m=/^#(spect|pet)-([0-9])$/.exec(location.hash);
   if(m){S.mod=m[1];S.topic=+m[2]}
 }
 function go(mod,topic){ location.hash=mod+'-'+topic }
@@ -3011,28 +3013,33 @@ function render(){
   $('#b-spect').setAttribute('aria-pressed',String(S.mod==='spect'));
   $('#b-pet').setAttribute('aria-pressed',String(S.mod==='pet'));
   nav.innerHTML=OUTLINE.map(function(o){
-    var ready=!!CONTENT[S.mod][o.id];
-    return (o.id===1?'<span class="sep"></span>':'')+'<button type="button" data-t="'+o.id+'"'+(o.id===S.topic?' aria-current="page"':'')+'><span class="no">'+(o.no||o.id)+'</span><span>'+o.t+(o.hw?'<em>HW</em>':'')+'</span><i class="dot'+(ready?' on':'')+'" title="'+(ready?'k dispozici':'připravuje se')+'"></i></button>';
+    var ready=o.id===9||!!CONTENT[S.mod][o.id];
+    return (o.id===1||o.id===9?'<span class="sep"></span>':'')+'<button type="button" data-t="'+o.id+'"'+(o.id===S.topic?' aria-current="page"':'')+'><span class="no">'+(o.no||o.id)+'</span><span>'+o.t+(o.hw?'<em>HW</em>':'')+'</span><i class="dot'+(ready?' on':'')+'" title="'+(ready?'k dispozici':'připravuje se')+'"></i></button>';
   }).join('');
   var o=OUTLINE[S.topic], c=CONTENT[S.mod][S.topic], h='';
-  h+='<p class="eyebrow">'+MODNAME[S.mod]+'</p><h2>'+(o.id?o.id+'. ':'')+o.t+'</h2>';
-  if(c){
+  h+='<p class="eyebrow">'+MODNAME[S.mod]+'</p><h2>'+(o.id&&o.id<9?o.id+'. ':'')+o.t+'</h2>';
+  if(o.id===9){
+    h+='<div class="prose"><p>Seznam literatury a dalších zdrojů, ze kterých vychází jednotlivé části výkladu ('+(S.mod==='spect'?'SPECT':'PET')+'). Kde je číselný údaj označen jako orientační nebo ilustrační, je to uvedeno přímo u zdrojů příslušné části.</p></div>';
+    OUTLINE.forEach(function(q){
+      var cc=CONTENT[S.mod][q.id];
+      if(q.id===9||!cc||!cc.src) return;
+      h+='<h3 class="srch">'+(q.id?'Část '+q.id+': ':'')+q.t+'</h3><p class="srcs">'+cc.src+'</p>';
+    });
+  }else if(c){
     c.blocks.forEach(function(b){
       if(typeof b==='string') h+='<div class="prose">'+b+'</div>';
       else if(b.gloss) h+='<details class="gloss"><summary>Slovníček pojmů</summary><dl>'+GLOSS[S.mod].map(function(g){return '<dt>'+g[0]+'</dt><dd>'+g[1]+'</dd>'}).join('')+'</dl></details>';
       else h+='<figure class="widget"><figcaption><strong>'+b.title+'</strong><span>'+b.lead+'</span></figcaption><div data-w="'+b.w+'" data-k="'+(b.k||'')+'"></div></figure>';
     });
     h+='<p class="sec">Kvíz</p><section class="quiz" id="quiz" aria-label="Kvíz"></section>';
-    if(c.src) h+='<p class="sec">Zdroje</p><p class="srcs">'+c.src+'</p>';
   }else{
     h+='<div class="soon"><p><b>Tento modul se připravuje.</b> Z osnovy se v něm projde:</p><ul>'+o.a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><p>Stejným způsobem jako úvod: výklad od základů, animace a kvíz s vysvětlením.</p>'+
        (o.id>=5&&o.id<=7?'<p>Čísla a pravidla pro ČR doplníme až po ověření ve zdrojích.</p>':'')+'</div>';
   }
   var prev=OUTLINE[S.topic-1], next=OUTLINE[S.topic+1];
   h+='<div class="pager">'+(prev?'<button type="button" class="btn ghost" data-t="'+prev.id+'">← '+prev.t+'</button>':'<span></span>')+(next?'<button type="button" class="btn ghost" data-t="'+next.id+'">'+next.t+' →</button>':'')+'</div>';
-  h+='<p class="foot">Stav: koncept k validaci. Fyzikální údaje a ekonomická část budou před finální verzí ověřeny ve zdrojích, u každého tématu je uveden seznam použitých.</p>';
   main.innerHTML=h;
-  if(c){
+  if(c&&o.id!==9){
     main.querySelectorAll('[data-w]').forEach(function(el){
       var t=el.dataset.w;
       if(t==='decay') mountDecay(el,el.dataset.k);
