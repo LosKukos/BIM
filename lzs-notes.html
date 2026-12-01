@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LZS I výtah z protokolů</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eceff1;--card:#f8fafb;--fg:#12181d;--mute:#5a6670;--line:#d3d9de;--accent:#2a62b5;--hi:#dde8f7;--sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Archivo','IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1418;--card:#171e24;--fg:#e6ebef;--mute:#98a4ae;--line:#2a343c;--accent:#78a6ee;--hi:#1e2d44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1418;--card:#171e24;--fg:#e6ebef;--mute:#98a4ae;--line:#2a343c;--accent:#78a6ee;--hi:#1e2d44;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans);padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:820px;margin:0 auto;display:grid;gap:22px}
+h1{font:800 clamp(26px,6vw,34px)/1.1 var(--head);margin:2px 0 6px;letter-spacing:-.01em}
+h2{font:800 clamp(21px,4.5vw,26px)/1.2 var(--head);margin:0}
+h3{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{font:500 13px var(--mono);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none}
+nav a:hover,nav a:focus-visible{border-color:var(--accent);outline:none}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:18px;min-width:0;scroll-margin-top:12px}
+.sub{font:12px var(--mono);color:var(--mute);margin:-12px 0 0}
+.box{display:grid;gap:4px}
+ul{margin:0;padding-left:20px;display:grid;gap:5px}
+.fm{font-family:var(--mono);font-size:14px;background:var(--hi);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+dl{margin:0;display:grid;gap:12px}
+dt{font:700 16px/1.35 var(--head)}
+dd{margin:3px 0 0;padding-left:12px;border-left:3px solid var(--line)}
+strong{color:var(--accent)}
+.note{font-size:14px;color:var(--mute)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Lékařské zobrazovací systémy I · VŠB-TUO · 2026/27</p>
+<h1>LZS I výtah z protokolů</h1>
+<p class="note">Rentgenová fyzika, CT, IR kamera, UZV, NMR. Vzorce, naměřené hodnoty a odpovědi na otevřené otázky z našich protokolů (skupina Úterý 12:30).</p>
+</header>
+<nav aria-label="Protokoly"><a href="#rtg">RTG 20.10.</a><a href="#ct">CT 27.10.</a><a href="#ir">IR 3.11.</a><a href="#uzv">UZV 10.11.</a><a href="#nmr">NMR 24.11.</a></nav>
+
+<!-- ===================== RTG ===================== -->
+<section id="rtg">
+<h2>Rentgenová fyzika: spektrum, čáry, difrakce</h2>
+<p class="sub">Difraktometr LEYBOLD · měření 20.10.2026</p>
+
+<div class="box"><h3>Vzorce a konstanty</h3>
+<ul>
+<li>Braggova rovnice <span class="fm">nλ = 2d·sin θ</span>, odtud <span class="fm">d = nλ / (2·sin θ)</span></li>
+<li>Energie fotonu <span class="fm">E = h·c / λ</span>, hc = 1,23984 keV·nm</li>
+<li>Konec spektra <span class="fm">E_max = e·U</span></li>
+<li>2d: NaCl 0,5640 nm, KBr 0,6608 nm. Tabulkové d: NaCl 0,2820 nm, KBr 0,3304 nm</li>
+<li>Cu: Kα 0,15418 nm, Kβ 0,13922 nm</li>
+<li>Nastavení: U = 35 kV, I = 1 mA, Δt = 1 s, Δβ = 0,1°, režim Coupled, rozsah 3°–18° (úloha 4: 3°–60°)</li>
+</ul></div>
+
+<div class="box"><h3>Naměřené hodnoty</h3>
+<div class="tw"><table>
+<tr><th>Čára (NaCl, 1. řád)</th><th>θ (°)</th><th>λ (pm)</th><th>E (keV)</th></tr>
+<tr><td>Kα</td><td>15,87</td><td>154,2</td><td>8,04</td></tr>
+<tr><td>Kβ</td><td>14,28</td><td>139,1</td><td>8,91</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>U (kV), I = 1 mA</th><th>35</th><th>30</th><th>25</th><th>20</th><th>15</th></tr>
+<tr><td>R Kα (1/s)</td><td>2485</td><td>2015</td><td>1409</td><td>934</td><td>393</td></tr>
+<tr><td>R Kβ (1/s)</td><td>889</td><td>709</td><td>477</td><td>282</td><td>119</td></tr>
+</table></div>
+<div class="tw"><table>
+<tr><th>I (mA), U = 35 kV</th><th>1</th><th>0,8</th><th>0,6</th><th>0,4</th><th>0,2</th></tr>
+<tr><td>R Kα (1/s)</td><td>2485</td><td>2082</td><td>1756</td><td>1233</td><td>737</td></tr>
+<tr><td>R Kβ (1/s)</td><td>889</td><td>695</td><td>542</td><td>397</td><td>200</td></tr>
+</table></div>
+<ul>
+<li>Ni filtr: Kα 2485 → 1491 1/s, Kβ 889 → asi 49 1/s. K-hrana Ni 8,33 keV (θ ≈ 15,3°).</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Úhly θ (°)</th><th>1. řád</th><th>2. řád</th><th>3. řád</th></tr>
+<tr><td>NaCl Kα</td><td>15,86</td><td>33,03</td><td>54,69</td></tr>
+<tr><td>NaCl Kβ</td><td>14,28</td><td>29,50</td><td>47,58</td></tr>
+<tr><td>KBr Kα</td><td>13,76</td><td>27,96</td><td>44,43</td></tr>
+<tr><td>KBr Kβ</td><td>12,43</td><td>25,09</td><td>39,25</td></tr>
+</table></div>
+<ul>
+<li>Výsledek: <strong>NaCl d = 0,2827 nm (+0,25 %)</strong>, <strong>KBr d = 0,3275 nm (−0,87 %)</strong>.</li>
+<li>KBr podle řádů: 1. řád 0,3237 nm (−2,02 %), 2. 0,3286 nm (−0,55 %), 3. 0,3302 nm (−0,05 %).</li>
+</ul></div>
+
+<div class="box"><h3>Otázky a odpovědi</h3>
+<dl>
+<dt>Jaký materiál má anoda a jak to poznáme?</dt>
+<dd>Měď. Kα 8,04 keV a Kβ 8,91 keV odpovídají tabulce pro Cu (shoda na 0,1 %), potvrzuje to i štítek rentgenky.</dd>
+<dt>Jak funguje režim Coupled?</dt>
+<dd>Terč se otočí o Δβ, snímač o 2Δβ. Odražený paprsek je odchýlen o 2θ od původního směru, takže čítač musí jít dvakrát rychleji, aby zachytil odraz splňující Braggovu podmínku.</dd>
+<dt>Jak vznikají čáry Kα a Kβ?</dt>
+<dd>Elektron vyrazí elektron z vnitřní slupky K a místo zaplní elektron z vyšší slupky. Kα je přechod L → K, Kβ přechod M → K. Energie závisí jen na materiálu anody.</dd>
+<dt>Co se stane se spektrem při snížení napětí?</dt>
+<dd>Spektrum se zkrátí na vysokoenergetické straně (E_max = e·U) a klesne výška spojitého spektra i čar. Čáry se neposunou (Kα 15,86–15,87°, Kβ 14,27–14,29°).</dd>
+<dt>Co se stane při snížení proudu?</dt>
+<dd>Klesne intenzita celého spektra, ale tvar, konec spektra i polohy čar zůstanou. Proud mění počet fotonů, ne jejich energii.</dd>
+<dt>Co je tvrdost záření?</dt>
+<dd>Energie, tedy pronikavost záření. Mění se s napětím, ne s proudem.</dd>
+<dt>Proč volit napětí a proud pečlivě v diagnostice?</dt>
+<dd>Napětí určuje průnik a kontrast (příliš nízké = zbytečná dávka, příliš vysoké = horší kontrast měkkých tkání). Proud určuje počet fotonů, tedy šum a dávku. Princip ALARA: nejnižší dávka, při které je snímek použitelný.</dd>
+<dt>Co udělal niklový filtr a proč?</dt>
+<dd>Potlačil Kβ a měkké záření. K-hrana Ni (8,33 keV) leží mezi Kα (8,04) a Kβ (8,91), takže nikl silně pohlcuje fotony těsně nad hranou (Kβ), ale Kα propustí. Měkké fotony se v těle pohltí, nepřispějí k obrazu a zvyšují dávku, Kβ zhoršuje monochromatičnost. Kontrast se mírně sníží, obraz je čistší a dávka nižší.</dd>
+<dt>Proč jsou maxima KBr při menších úhlech než NaCl?</dt>
+<dd>KBr má větší d (0,330 oproti 0,282 nm), podle nλ = 2d·sin θ vychází pro stejné λ menší sin θ.</dd>
+<dt>Který řád dal nejpřesnější d?</dt>
+<dd>U KBr 3. řád (0,3302 nm, −0,05 %). Chyba úhlu se do d přenáší méně při větším úhlu.</dd>
+<dt>Co je efektivní vlnová délka u vyšších řádů?</dt>
+<dd>λ_eff = 2d·sin θ, program ji přiřadí jako pro 1. řád. Pro n-tý řád vychází n·λ (NaCl Kα: 154,1; 307,4; 460,3 pm). Skutečná λ a energie se nemění, mění se jen úhel.</dd>
+<dt>Proč je Kβ při menším úhlu než Kα?</dt>
+<dd>Má vyšší energii, tedy kratší λ (139,2 oproti 154,2 pm), a úhel je podle sin θ = nλ/(2d) úměrný λ.</dd>
+<dt>Zdroje chyb?</dt>
+<dd>Úhlový krok 0,1° (±0,05°), šum při Δt = 1 s (hlavně slabé píky 3. řádu), kalibrace a ustavení krystalu.</dd>
+</dl></div>
+</section>
+
+<!-- ===================== CT ===================== -->
+<section id="ct">
+<h2>Úvod do CT</h2>
+<p class="sub">Laboratorní CT, objekt = žába · měření 27.10.2026 · data předchozí skupiny (komplikace s kamerou)</p>
+
+<div class="box"><h3>Princip a nastavení</h3>
+<ul>
+<li>Rentgenka a detektor (scintilační stínítko s kamerou) stojí, <strong>objekt se otáčí</strong> v goniometru. Ovládání: aplikace Computed Tomography.</li>
+<li>35 kV, 1 mA, μ(voda) = 0,45 cm⁻¹, 180 projekcí, projekce 400 × 400 px, rekonstrukce 340 × 340 × 340 px.</li>
+<li>Útlum <span class="fm">I = I₀·e^(−μs)</span>. Hounsfield <span class="fm">HU = 1000·(μ − μ_voda) / (μ_voda − μ_vzduch)</span>: voda 0 HU, vzduch asi −1000 HU, tuk asi −100 HU.</li>
+</ul></div>
+
+<div class="box"><h3>Naměřené hodnoty</h3>
+<ul>
+<li>Rotační osa: 1. pozice 7,5 px, 2. pozice 10 px. Doporučené šrouby: 1080° (3×), 390° (1,1×), 390° (1,1×). Šrouby se neměnily.</li>
+<li>Doba měření: 180 projekcí 220 s, 360 projekcí 440 s (asi 1,2 s na projekci).</li>
+<li>Tříbarevné spektrum: červená −90, žlutá −390, zelená −870 HU.</li>
+<li>Pětibarevné: červená −90, žlutá −250, zelená −650, modrá −800, tmavě modrá −950 HU.</li>
+<li>Rozměry v řezu: výška (z) 45 mm, šířka (x) 25,9 mm.</li>
+</ul></div>
+
+<div class="box"><h3>Otázky a odpovědi</h3>
+<dl>
+<dt>Proč kalibrovat kameru a k čemu je bílý obraz?</dt>
+<dd>Bez referenčního obrazu je pozadí nerovnoměrné a pixely mají různou citlivost. Bílý obraz je snímek bez objektu (I₀), z poměru I/I₀ se dopočítá útlum. Průměruje se 10 snímků, aby se snížil náhodný šum.</dd>
+<dt>Co způsobí neopravené vadné pixely?</dt>
+<dd>Vadný pixel ukazuje stále stejnou hodnotu, v sinogramu je svislá čára a po rekonstrukci ring (prstencový) artefakt kolem osy. Ovlivní i okolní HU.</dd>
+<dt>Proč nastavovat rotační osu a jak se chyba projeví?</dt>
+<dd>Rekonstrukce počítá s přesnou osou. Při špatné poloze se projekce promítnou na špatné místo: bod se rozmaže do oblouku, hrany se zdvojí, objeví se srpkovité a stínové artefakty. Různé korekce v pozici 1 a 2 znamenají, že je osa i nakloněná.</dd>
+<dt>Jaké artefakty byly ve 3D a proč?</dt>
+<dd>Ring artefakt na podstavci (vadné pixely, nestejná odezva detektoru), zalomené a zdvojené obrysy nohou držáku (nepřesná osa, opravena jen softwarově), pruhy kolem žáby (málo projekcí).</dd>
+<dt>Jak ovlivní napětí, proud a tvrdost záření obraz?</dt>
+<dd>Napětí mění energii fotonů: vyšší = lepší průnik, nižší kontrast. Nižší = lepší kontrast, víc šumu. Proud mění počet fotonů: vyšší = méně šumu, vyšší dávka. Tvrdost μ(voda) je nastavení pro výpočet HU a musí odpovídat energii svazku. Kompenzace: při nižším napětí vyšší proud nebo delší průměrování, při vyšším napětí nižší proud.</dd>
+<dt>180 oproti 360 projekcím?</dt>
+<dd>360 dalo ostřejší obraz a čistší pozadí, 180 má měkčí obrysy a streak artefakty z málo úhlů. Šum zůstal i při 360. Doba i dávka rostou přímo úměrně počtu projekcí (220 s → 440 s).</dd>
+<dt>Kdy méně a kdy více projekcí?</dt>
+<dd>Méně: rychlost nebo nízká dávka (náhled, kontrola nastavení, pacient, pohyblivý objekt). Více: ostré hrany, detaily, méně artefaktů, když delší měření nevadí (neživé vzorky).</dd>
+<dt>Barevné spektrum oproti černobílému?</dt>
+<dd>Barvy rozdělí intenzity do intervalů, struktury jsou vidět na první pohled (pětibarevné: tělo žáby červená a žlutá na modrém pozadí). Tříbarevné je zjednodušené, obraz je skoro celý zelený. K čemu HU u barev: poznám, co barva zobrazuje, a mohu ji nastavit záměrně a porovnávat měření.</dd>
+<dt>Osvětlení: ambient, diffuse, specular?</dt>
+<dd>Ambient je rovnoměrné základní světlo, diffuse stínování podle úhlu plochy (tvar), specular odlesky na hranách.</dd>
+<dt>Stereoskopické zobrazení?</dt>
+<dd>Dává pocit hloubky (orientace v kostech a cévách, plánování zákroku). Nevýhody: potřebuje červeno-modré brýle, bez nich je obraz zdvojený, zkreslí barvy (neplatí kódování HU), unavuje oči.</dd>
+<dt>Průhlednost 90 % oproti 30 % a posuvník pod histogramem?</dt>
+<dd>90 %: vidět jen nejhustší části. 30 %: celý objekt, držák, podstavec, ale struktury se překrývají. Vyšší průhlednost na husté struktury uvnitř, nižší na tvar a povrch. Pravý posuvník zúží zobrazený rozsah intenzit, potlačí nízké hodnoty a šum, tělo víc vynikne. V klinice takto zobrazíme jen kosti (zlomeniny, plánování operace), cévy s kontrastní látkou nebo plíce.</dd>
+<dt>Jak jsme vybírali řez a co ukazuje histogram?</dt>
+<dd>Řez s co největší částí objektu (trup i končetiny). Histogram ukazuje počet voxelů pro jednotlivé HU, píky odpovídají materiálům (vzduch, měkká tkáň, kost), podle toho se nastaví práh nebo okno. Řez u okraje objektu by měl velký pík vzduchu. Intenzita a kontrast mění jen zobrazení, ne data.</dd>
+</dl></div>
+</section>
+
+<!-- ===================== IR ===================== -->
+<section id="ir">
+<h2>Měření s infrakamerou</h2>
+<p class="sub">FLIR E50 · měření 3.11.2026 · u 5.4 snímky chybí (odpovědi z teorie)</p>
+
+<div class="box"><h3>Parametry a vzorce</h3>
+<ul>
+<li>FLIR E50: detektor 240 × 180 px, 7,5–13 µm, FOV 25° × 19°, IFOV 1,82 mrad, NETD &lt; 0,05 K při 30 °C.</li>
+<li>Nastavení: ε = 1,0 (úlohy 5.2, 5.3), ε = 0,98 (tělo, chladový test), odražená teplota 20 °C, vzdálenost 1 m, vlhkost 50 %.</li>
+<li><span class="fm">FOV = 2·arctg(l / 2d)</span>, <span class="fm">δ = (FOV_vyp − FOV_tech) / FOV_tech</span>, <span class="fm">IFOV ≈ FOV / N</span> (N = 240 nebo 180), strana pixelu ≈ IFOV·d.</li>
+<li>Průměr a výběrová směrodatná odchylka <span class="fm">s = √(Σ(Tᵢ − T̄)² / (n − 1))</span>. Teploty jako průměr pixelů v ROI.</li>
+</ul></div>
+
+<div class="box"><h3>Naměřené hodnoty</h3>
+<ul>
+<li>5.1 (hodnoty od kolegy): l = 8,5 cm, d_H = 13,5 cm, d_V = 19,5 cm. FOV 35,0° × 24,6° (o +39,8 % a +29,4 % víc než technické), IFOV 2,54 a 2,38 mrad. Pravděpodobně chyba měření.</li>
+<li>Pixel: ve 1 m 1,8 mm, ve 2 m 3,6 mm (čtyřnásobná plocha), ve 3 m asi 5,5 mm.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>5.2 Vzdálenost</th><th>Šířka (px)</th><th>T chladiče (°C)</th><th>T pozadí (°C)</th></tr>
+<tr><td>0,5 m</td><td>78</td><td>34,5</td><td>23,7</td></tr>
+<tr><td>1 m</td><td>47</td><td>35,2</td><td>23,8</td></tr>
+<tr><td>2 m</td><td>23</td><td>33,2</td><td>23,9</td></tr>
+<tr><td>3 m</td><td>16</td><td>32,0</td><td>23,9</td></tr>
+</table></div>
+<ul>
+<li>5.3: 9 snímků za asi 312 s, 37,4 → 29,9 °C (7,4 K, asi 1,5 K/min), T̄ = 33,0 °C, s = 3,0 °C. Exponenciála τ asi 228 s, rezidua 0,17 °C (max 0,3 K).</li>
+<li>5.5 obličej: 34–35 °C, nos o něco chladnější (34,1 oproti 34,8 °C). Ruka dobrovolníka 1: dlaň 32,4, kořen prstu 29,2, konec prstu 28,6, hřbet 31,7 °C. Dobrovolník 2: 34,0 / 33,6 / 31,2 / 33,5 °C (ruka blíž ke kameře). Předloktí po alkoholu: 31,8 a 32,2 °C, snímek před aplikací se ztratil.</li>
+<li>5.6: hřbet ruky před 33,5 °C, po ochlazení 27,7 °C (−5,8 K), za 33 s 28,9 °C (+1,2 K, asi 2 K/min). Výchozí teplotu nedosáhla (chybělo 4,6 K).</li>
+</ul></div>
+
+<div class="box"><h3>Otázky a odpovědi</h3>
+<dl>
+<dt>FOV oproti IFOV?</dt>
+<dd>FOV je úhel celé zobrazené scény (vodorovně a svisle), IFOV úhel jednoho pixelu a určuje prostorové rozlišení. IFOV ≈ FOV / počet pixelů.</dd>
+<dt>Jak se mění plocha odpovídající pixelu se vzdáleností?</dt>
+<dd>Strana roste přímo úměrně vzdálenosti (≈ IFOV·d), plocha s její druhou mocninou.</dd>
+<dt>Proč je při určování FOV důležité zaostření a kolmost?</dt>
+<dd>Při špatném zaostření jsou hrany rozmazané a vzdálenost d vychází chybně. Vzorec předpokládá objekt kolmý k ose, při šikmém pohledu se l zkrátí a hrany jsou různě daleko.</dd>
+<dt>Jak se mění velikost objektu a naměřená teplota se vzdáleností?</dt>
+<dd>Objekt se zmenšuje zhruba nepřímo úměrně vzdálenosti (78 → 16 px). Pixel zprůměruje záření z celé své plochy, u malého objektu do pixelů na okraji zasáhne chladnější pozadí a navíc je rozmazání optikou. Atmosféra do 3 m zkreslí méně než 0,1 K.</dd>
+<dt>Proč nelze změnu teploty v 5.2 přisoudit jen vzdálenosti?</dt>
+<dd>Chladič po vyjmutí z lázně chladl, série trvala asi 70 s (asi 2 K), snímky nebyly seřazeny od největší vzdálenosti k nejmenší. Pokles je součtem chladnutí a vlivu vzdálenosti.</dd>
+<dt>Co je NETD?</dt>
+<dd>Šumem ekvivalentní teplotní rozdíl, při kterém je signál stejný jako šum detektoru. Nižší NETD = citlivější kamera (E50 &lt; 0,05 K).</dd>
+<dt>Proč při stabilitě držet konstantní teplotu a jak se liší stabilita od NETD?</dt>
+<dd>Při měnící se teplotě nejde odlišit skutečnou změnu od kolísání měření. U nás s = 3,0 °C vypovídá o chladnutí, ne o kameře. NETD je parametr detektoru za definovaných podmínek, krátkodobá stabilita zahrnuje šum, drift, okolí, polohu i teplotu objektu, proto bývá větší.</dd>
+<dt>Matný černý oproti lesklému hliníku při stejné teplotě?</dt>
+<dd>Černý povrch má vysokou emisivitu (asi 0,95), vyzařuje téměř celé záření své teploty. Lesklý hliník má ε asi 0,1, málo vyzařuje a hodně odráží. Kamera s ε = 0,95 slabý signál přepočítá na nižší teplotu, hliník vypadá chladnější.</dd>
+<dt>Odražené záření u lesklých kovů a proč nastavit emisivitu?</dt>
+<dd>Lesklý kov odráží záření okolí (ruka, okna), které se přičte k vlastnímu, takže kamera ukáže odraz. Kamera kompenzuje jen jednu odraženou teplotu (20 °C), místní zdroje zůstanou jako artefakt. Pomáhá zmatnit povrch nebo přelepit páskou. Při příliš vysoké ε vyjde teplota teplejšího objektu nižší, při příliš nízké vyšší. U kůže je chyba malá (čelo dobrovolníka 2: ε = 1,0 o 0,3 K méně, ε = 0,95 o 0,4 K více), u lesklého kovu desítky kelvinů.</dd>
+<dt>Proč se liší teploty částí těla a proč ε = 0,98?</dt>
+<dd>Záleží na prokrvení, tloušťce tkání a ztrátách tepla. Obličej a krk jsou dobře prokrvené (34–35 °C), prsty mají menší průtok a větší plochu vůči objemu. Nos je chrupavka a ochlazuje ho proudící vzduch. Kůže se v pásmu 7,5–13 µm chová téměř jako černé těleso (ε kolem 0,98 bez ohledu na barvu pleti).</dd>
+<dt>Vliv alkoholu na kůži?</dt>
+<dd>Odpařuje se a odebírá výparné teplo, ošetřená plocha je chladnější skvrna s ostrým okrajem (pokles o několik K). Vlhký povrch může mírně změnit emisivitu, po odpaření se teplota vrací. Z našich dat nejde vyčíslit.</dd>
+<dt>Reakce cév na chlad a ohřev?</dt>
+<dd>Chlad: vazokonstrikce, nižší průtok krve, teplota klesá k teplotě okolí (33,5 → 27,7 °C). Po ukončení: vazodilatace, ale tkáň má tepelnou kapacitu a cévy reagují s prodlevou, takže teplota roste postupně.</dd>
+<dt>Proč manuální teplotní škála?</dt>
+<dd>Stejná barva odpovídá stejné teplotě ve všech snímcích, změny lze porovnat i vizuálně. Při automatické škále se rozsah mění podle snímku.</dd>
+</dl></div>
+</section>
+
+<!-- ===================== UZV ===================== -->
+<section id="uzv">
+<h2>Lékařská a Dopplerovská ultrasonografie</h2>
+<p class="sub">Mindray M7, sondy C5-2s a L12-4s, fantomy · měření 10.11.2026</p>
+
+<div class="box"><h3>Vzorce a konstanty</h3>
+<ul>
+<li>Hloubka <span class="fm">d = c·t / 2</span>, c = 1540 m/s</li>
+<li>Rozměr z obrazu <span class="fm">d = k·l</span>, k = 200 mm / 413 px = 0,484 mm/px</li>
+<li>Doppler <span class="fm">v = f_d·c / (2·f₀·cos α)</span></li>
+<li>Aliasing v PW <span class="fm">f_d,max = PRF/2</span>, <span class="fm">v_max = c·PRF / (4·f₀·cos α)</span></li>
+<li>Tepová frekvence <span class="fm">f = 60·n / T</span> (min⁻¹), <span class="fm">δ = |f_pohmat − f| / f_pohmat</span></li>
+<li>Echogenita: průměrná hodnota šedi 0–255 v ROI (Fiji: Mean, StdDev)</li>
+</ul></div>
+
+<div class="box"><h3>Naměřené hodnoty</h3>
+<ul>
+<li>3.1 CIRS (C5-2s, 3,5 MHz, hloubka 22,2 cm, G 41, DR 95): léze 48 px = 23,2 mm, aorta 51,6 px = 25,0 mm, DDZ 84 px = 40,7 mm. TIS 0,9, MI 1,0.</li>
+<li>3.2 krk (5,0 MHz, hloubka 9,2 cm): kulička echo 12,0 mm a 5,2 mm, hloubka asi 30 mm. TIS 0,3, MI 0,8.</li>
+<li>3.3 předloktí (L12-4s, B 7,5 MHz, úhel 60°): PW 5 MHz, PRF 3,3 kHz, ±50 cm/s, v_max 50,8 cm/s. Color: 23,5 cm/s (5,7 MHz, PRF 3,5 kHz), Dual 26,1 cm/s (5 MHz, PRF 3,4 kHz).</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Krok</th><th>TIS</th><th>MI</th></tr>
+<tr><td>B-mód</td><td>0,2</td><td>1,3</td></tr>
+<tr><td>Color podélný / příčný</td><td>0,1 / 0,0</td><td>0,9 / 0,9</td></tr>
+<tr><td>Dual</td><td>0,2</td><td>1,0</td></tr>
+<tr><td>PW</td><td>0,1</td><td>0,5</td></tr>
+<tr><td>M-mód</td><td>0,0</td><td>0,9</td></tr>
+</table></div>
+<ul>
+<li>M-mód: 3 cykly 0,870 / 0,756 / 0,876 s, T = 2,502 s, <strong>f = 71,9 min⁻¹ (1,20 Hz)</strong>, pohmatem 75 min⁻¹, rozdíl 4,1 %.</li>
+<li>3.4 silikon (5,0 MHz, stejné Depth, GAIN, TGC): <strong>mastek 54,1</strong>, <strong>modré barvivo 14,9</strong> (poměr 3,63). Referenční vzorek chyběl.</li>
+</ul></div>
+
+<div class="box"><h3>Otázky a odpovědi</h3>
+<dl>
+<dt>Základní princip UZV zobrazení?</dt>
+<dd>Sonda vysílá krátké impulzy a mezi nimi poslouchá ozvěny. Reflexní metoda využívá odrazy na rozhraních s rozdílnou akustickou impedancí, hloubka z času echa, jas z amplitudy. Transmisní metoda hodnotí útlum vlnění procházejícího objektem (vysílač a přijímač proti sobě). V sonografii hlavně reflexní.</dd>
+<dt>K čemu slouží gel?</dt>
+<dd>Vytlačí vzduch mezi sondou a kůží. Vzduch má velmi odlišnou impedanci, takže by se vše odrazilo na povrchu. Gel je vodný, akusticky přizpůsobený tkáni (rychlost jako v měkké tkáni), umožňuje klouzat, nedráždí a nepoškozuje sondu.</dd>
+<dt>Typy sond?</dt>
+<dd>Lineární (5–15 MHz) povrchové struktury (cévy, štítná žláza, svaly, šlachy). Konvexní (2–6 MHz) široké zorné pole, břišní orgány. Sektorové (2–3 MHz) srdce přes okno mezi žebry. Speciální: endokavitální, 3D/4D.</dd>
+<dt>Vliv frekvence?</dt>
+<dd>Vyšší f = kratší λ, lepší rozlišení, ale rychlejší útlum a menší hloubka průniku. Hluboké orgány 3,5 MHz, povrchové 5 až 7,5 MHz.</dd>
+<dt>TI, MI a ALARA?</dt>
+<dd>TI (na přístroji TIS pro měkkou tkáň) odhaduje zahřátí, MI riziko kavitace. Nejvyšší bývají u Doppleru. ALARA: nejnižší výkon a nejkratší čas, který ještě stačí. Limit MI pro diagnostiku 1,9.</dd>
+<dt>Módy A, B, M, D?</dt>
+<dd>A: amplituda echa podle hloubky (dnes málo, biometrie oka). B: 2D řez, jas = intenzita echa. M: pohyb struktury podél linie v čase (echokardiografie). D: rychlost a směr toku (Color, PW, CW, power).</dd>
+<dt>Proč je kov dobře vidět a jaký dává artefakt?</dt>
+<dd>Velmi vysoká akustická impedance, odrazí se téměř všechna energie, silné bílé echo. Za ním akustický stín a případně reverberace (ocas komety). V našem snímku se stín nedal odlišit od útlumu, reverberace vidět nebyly. Skutečný průměr kuličky je menší než echo (šířka svazku roztahuje echo bočně).</dd>
+<dt>Dopplerův jev a princip měření?</dt>
+<dd>Změna frekvence při relativním pohybu zdroje a pozorovatele. Sonda stojí, erytrocyty se pohybují a odrážejí vlnění s posunutou frekvencí (k sondě výš, od sondy níž). Rychlost z f_d podle vzorce výše.</dd>
+<dt>Dopplerův úhel a proč pod 60°?</dt>
+<dd>Úhel mezi paprskem a tokem. Ve vzorci je cos α: při 90° vyjde nula. Při velkém úhlu cos α rychle klesá a malá chyba úhlu dá velkou chybu rychlosti (65° místo 60° = asi o 18 % vyšší rychlost). Doporučeno 30–60°.</dd>
+<dt>Color, PW, CW?</dt>
+<dd>Color: v ROI barevně směr a rychlost toku, bez přesných hodnot. PW: jeden měnič, vzorkovací objem (zná hloubku), spektrum v čase, omezuje ho Nyquistův limit (aliasing). CW: dva měniče (vysílá a přijímá současně), libovolné rychlosti, nezná hloubku, průměr po celé dráze paprsku. M7 CW sondu nemá.</dd>
+<dt>BART?</dt>
+<dd>Blue Away, Red Towards: modrá od sondy, červená k sondě, zelená turbulence. Barva závisí na směru vůči paprsku, mění se s náklonem sondy. Ve spektru byly špičky na záporné straně (tok od sondy), což odpovídá modré.</dd>
+<dt>Tepová frekvence z M-módu?</dt>
+<dd>Na ose x čas, stěna cévy tvoří vlnovku, změří se doba n cyklů, f = 60·n/T.</dd>
+<dt>Echogenita?</dt>
+<dd>Kolik ultrazvuku struktura odráží zpět (jas v obrazu). Hyperechogenní: hodně, světlá až bílá (kost, vazivo). Hypoechogenní: méně, tmavší šedá. Anechogenní: nic, černá (tekutina). Izoechogenní: stejně jako okolí.</dd>
+<dt>Jak funguje hodnocení echogenity ve Fiji?</dt>
+<dd>Snímek je v odstínech šedi 0 až 255. Označí se ROI uvnitř vzorku, Mean je průměr šedi (vyšší = echogennější), StdDev zrnitost. Srovnávat lze jen při stejném nastavení přístroje a stejně velkých ROI ve stejné hloubce. Tři ROI: průměr a s (mezi ROI 2,97 a 3,65).</dd>
+</dl></div>
+</section>
+
+<!-- ===================== NMR ===================== -->
+<section id="nmr">
+<h2>NMR: stolní magnetická rezonance</h2>
+<p class="sub">Pure Devices Magnet + drive m, program teach-m · měření 24.11.2026</p>
+
+<div class="box"><h3>Vzorce a konstanty</h3>
+<ul>
+<li>Larmor <span class="fm">f₀ = (γ/2π)·B₀</span>, <span class="fm">B₀ = f₀ / (γ/2π)</span>, γ/2π = 42,577 MHz/T (¹H)</li>
+<li>Úhel překlopení <span class="fm">θ = γ·B₁·τ</span></li>
+<li>Šířka čáry <span class="fm">T2* = 1/(π·FWHM)</span></li>
+<li>T1 (saturation recovery) <span class="fm">M(t) = A − B·e^(−t/T1)</span>, T2 <span class="fm">M(t) = M₀·e^(−t/T2)</span></li>
+<li>Štítek magnetu: 17,32 MHz při 22 °C (asi 0,407 T), zadání uvádí 0,45 T</li>
+<li>Doba jednoho 2D snímku = počet fázových kroků × TR (64 × 0,8 s = asi 51 s)</li>
+</ul></div>
+
+<div class="box"><h3>Naměřené hodnoty</h3>
+<div class="tw"><table>
+<tr><th>Veličina</th><th>Olej 10 mm</th><th>Voda 10 mm</th></tr>
+<tr><td>f₀ (MHz)</td><td>17,343</td><td>17,338</td></tr>
+<tr><td>B₀ (T)</td><td>0,4073</td><td>0,4072</td></tr>
+<tr><td>T1</td><td>0,146 s</td><td>asi 2,5 s (extrapolace, 2,5 až 3 s)</td></tr>
+<tr><td>T2</td><td>115 ms (dvě exp.: 49 a 160 ms)</td><td>1,10 s (TE = 20 ms, dolní odhad)</td></tr>
+<tr><td>Amplituda FID (TR 250 ms)</td><td>7 až 8 nT</td><td>asi 2 nT</td></tr>
+</table></div>
+<ul>
+<li>90° puls olej 34 µs (θ ≈ 93° z B₁ = 178,6 µT), Structure 37 µs (17,334 MHz), Spine 39 µs (17,331 MHz). 180° puls 68 až 70 µs.</li>
+<li>Shim X = −0,796, Y = −5,849, Z = 0,114 mT/m (rozsah ±25 mT/m). Pokles FID na 1/e: 1,0 → 1,1 ms.</li>
+<li>FID spektrum: <strong>FWHM 248 Hz</strong> (asi 14 ppm), T2* = 1,28 ms, pík asi −0,8 kHz od 17,3430 MHz.</li>
+<li>Množství látky (TR 0,3 s): 10 mm 7,3 nT, 5 mm 2,7 nT, poměr <strong>2,7</strong> (plochy by dávaly 4).</li>
+<li>Spin echo (P1 35 µs, P2 70 µs, TE 8 ms): echo v 7,76 ms, 4,58 nT (asi 60 % počátečního FID 7,6 nT).</li>
+<li>T1 fit olej: A = 7,33 nT, B = 4,90 nT. Voda: A = 6,44, B = 6,14 nT.</li>
+<li>2D Spin Echo: 64 × 64, 15 × 15 mm, TR 800 ms, TE 5 ms, 1 průměr, roviny Z–Y, Z–X, X–Y.</li>
+</ul></div>
+
+<div class="box"><h3>Otázky a odpovědi</h3>
+<dl>
+<dt>K čemu je Larmorova frekvence a proč se kalibruje před každým měřením?</dt>
+<dd>Je to frekvence precese protonů kolem B₀. RF puls B₁ může spiny vybudit jen při stejné frekvenci, jinak je signál slabý. U permanentního magnetu se frekvence s časem mění (drift). Z ní se také spočítá B₀.</dd>
+<dt>Rozdíl Larmorovy frekvence vody a oleje?</dt>
+<dd>Naměřeno 5 kHz (17,338 oproti 17,343 MHz), ale chemický posun je jen asi 3,5 ppm, tedy asi 60 Hz. Rozdíl přičítáme ručnímu ladění (přesnost asi ±5 kHz) a driftu magnetu. Voda dává slabší FID kvůli dlouhému T1 (při TR 250 ms se magnetizace neobnoví).</dd>
+<dt>Jak poznám optimální 90° puls?</dt>
+<dd>Největší amplituda FID hned po pulsu. Při kratším i delším je signál menší a u 180° klesá téměř k nule. Ve spin echu je při správných 90° a 180° pulsech největší echo.</dd>
+<dt>K čemu jsou shimy a ovlivní další experimenty?</dt>
+<dd>Přidávají slabá lineární pole X, Y, Z, kterými se vyrovnávají nehomogenity B₀. Dobrý shim: delší FID (delší T2*), užší a vyšší čára. Špatný: rychlejší rozpad a širší čára. Shim posouvá střední frekvenci (po našem 4,1 kHz offset), takže je potřeba znovu zkontrolovat Larmora. Ovlivní šířku čáry, velikost signálu a ostrost a zkreslení obrazu.</dd>
+<dt>Vliv množství látky?</dt>
+<dd>Signál roste s počtem protonů v cívce. 10 mm dává 2,7× víc než 5 mm, méně než poměr ploch 4, pravděpodobně proto, že citlivost cívky je největší uprostřed, kde leží užší zkumavka.</dd>
+<dt>Co se děje ve spin echu a co změna TE?</dt>
+<dd>Po 90° pulsu FID zanikne, v čase TE/2 přijde 180° puls, který refokusuje rozfázované spiny, echo je v čase TE. Delší TE: echo později a menší podle e^(−TE/T2). Krátké TE: překryv echa s dozníváním FID.</dd>
+<dt>Co je T2* oproti T2 a jak se určí z FID spektra?</dt>
+<dd>T2* zahrnuje i nehomogenitu pole (FID), T2 se měří sekvencí ozvěn, která ji refokusuje. Z Lorentzovy křivky: T2* = 1/(π·FWHM) = 1,28 ms (souhlasí s poklesem FID kolem 1 ms).</dd>
+<dt>Jak se měří T1 a T2 a co vyšlo?</dt>
+<dd>T1: saturation recovery (pauza 200 ms, přírůstek 50 ms, 22 bodů). T2: sekvence 250 ozvěn (olej TE 2 ms, voda TE 20 ms). Olej T1 0,146 s a T2 115 ms, voda T1 asi 2,5 s a T2 1,10 s. U obou T2 &lt; T1. Odpovídá zadání (tuk T1 150–200 ms, voda 2000–3000 ms). Olej je lépe popsán dvěma exponenciálami, tedy směs molekul s různou pohyblivostí.</dd>
+<dt>Co vidíme v 2D obrazech?</dt>
+<dd>Structure: v rovině Z–Y světlý obdélník se třemi tmavými příčnými pruhy (šířka asi 10 mm = vnitřní průměr zkumavky), Z–X kruh se šedým obdélníkem a dvěma štěrbinami, X–Y dva světlé pruhy a čtyři bloky. Světlejší je pravděpodobně olej (při TR 800 ms se obnoví téměř úplně), šedší voda (obnoví se jen asi z 27 %). Spine: dutý válec nebo trubice, signál jen ve stěně. K-prostor: energie uprostřed (nízké frekvence), obraz je hladký.</dd>
+<dt>Co by se stalo při změně TR a TE?</dt>
+<dd>Neměřeno, jen teorie. Kratší TR zvýrazní rozdíly T1 (olej zůstane jasný, voda ztmavne, celkový signál klesne). Delší TR obraz zjasní, ale prodlouží měření. Delší TE zvýrazní rozdíly T2 (olej ztmavne víc než voda), signál klesá, horší poměr k šumu. Krátké TE a dlouhé TR: obraz určený hustotou protonů.</dd>
+<dt>Části systému?</dt>
+<dd>drive m: HF (výstup pulzů a vstup FID), Gradient (proud do gradientních a shimovacích cívek), Status, DC 12 V 2 A, USB, POWER, ventilátor. Magnet: permanentní magnet (B₀), pólové nástavce (homogenní prostor), jho (uzavírá obvod), RF cívka (B₁ a příjem), gradientní cívky (výběr vrstvy a kódování polohy). Varování: kardiostimulátory, silné magnetické pole.</dd>
+</dl></div>
+</section>
+
+<footer class="note">Hodnoty a odpovědi jsou z protokolů skupiny. U CT jsou data předchozí skupiny, u IR 5.1 hodnoty od kolegy a snímky k 5.4 chybí.</footer>
+</main>
+</body>
+</html>
